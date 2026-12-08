@@ -156,10 +156,10 @@
           </div>
         </div>
 
-        <!-- Customer Bookings Status -->
+        <!-- Customer Bookings Status + Live Driver ETA + Chat -->
         <div id="bookingsBox" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2">
           <h3 id="lblMyBookings" class="font-bold text-xs text-slate-500 uppercase">สถานะคำขอของคุณ</h3>
-          <div id="userBookingsList" class="space-y-2"></div>
+          <div id="userBookingsList" class="space-y-2.5"></div>
         </div>
       </div>
 
@@ -181,6 +181,7 @@
             </div>
           </div>
 
+          <!-- Main Road vs Secondary Road Selector Bar -->
           <div id="routeOptionsBar" class="px-4 py-2 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center gap-2 text-xs"></div>
 
           <div id="userMap" class="w-full h-[340px] sm:h-[420px] lg:h-[550px]"></div>
@@ -197,4 +198,1357 @@
         <form id="adminLoginForm" class="space-y-3">
           <input id="adminEmailInput" type="text" required placeholder="admin@vanflow.la หรือ driver1" class="w-full text-sm rounded-xl border border-slate-200 px-3.5 py-2.5" />
           <input id="adminPasswordInput" type="password" required placeholder="••••••" class="w-full text-sm rounded-xl border border-slate-200 px-3.5 py-2.5" />
-          <p id="adminLoginError" class="hidden text-xs text-rose-60
+          <p id="adminLoginError" class="hidden text-xs text-rose-600"></p>
+          <button id="btnAdminLoginSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-sm">เข้าสู่ระบบ</button>
+        </form>
+        <div class="bg-slate-50 rounded-xl p-3 border text-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono">Admin: admin@vanflow.la / admin1234</span>
+            <button id="fillDemoAdminBtn" type="button" class="px-2 py-0.5 rounded bg-sky-100 text-slate-900 font-semibold">Auto</button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-mono">Driver: driver1 / 1234</span>
+            <button id="fillDemoDriverBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold">Auto</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DRIVER-ONLY VIEW (NO ACCESS TO ADMIN BACKEND!) -->
+      <div id="driverPortal" class="hidden max-w-2xl mx-auto space-y-4">
+        <div class="bg-slate-900 text-white p-4 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div id="lblDriverPortalTitle" class="font-bold text-base">หน้าต่างคนขับรถ (Driver)</div>
+              <p id="driverWelcomeSub" class="text-xs text-slate-300"></p>
+            </div>
+            <button id="driverLogoutBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-semibold">ออกจากระบบ</button>
+          </div>
+
+          <!-- Driver Online/Offline & Live GPS Controls -->
+          <div class="bg-slate-800/90 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 border border-slate-700">
+            <div class="flex items-center gap-2 text-xs">
+              <span id="driverOnlineDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <span id="driverOnlineStatusText" class="font-semibold text-emerald-300">ออนไลน์ • กำลังแชร์ตำแหน่ง</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="driverShareGpsBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1 transition">
+                <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                <span id="lblDriverShareGps">อัปเดต GPS จริง</span>
+              </button>
+              <button id="driverToggleOnlineBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">ออนไลน์</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h3 id="lblDriverJobsHeading" class="font-bold text-sm text-slate-900">งานที่รอรับ &amp; งานของคุณ</h3>
+          <div id="driverJobsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN-ONLY COMMAND CENTER -->
+      <div id="adminDashboard" class="hidden space-y-4">
+        <div id="adminAlertBanner" class="hidden bg-rose-600 text-white rounded-2xl p-3.5 shadow-md flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
+            <span class="w-3 h-3 rounded-full bg-white animate-ping"></span>
+            <span id="adminAlertText"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="enableSoundBtn" type="button" class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold">
+              🔔 <span id="lblTestSound">ทดสอบเสียง</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button type="button" data-atab="orders" class="admin-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm">
+              <span id="tabLblOrders">ออเดอร์ &amp; แจ้งเตือน</span> <span id="tabOrderCount" class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">0</span>
+            </button>
+            <button type="button" data-atab="fleet" class="admin-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+              <span id="tabLblFleet">ติดตามรถ &amp; เพิ่มรถ</span>
+            </button>
+            <button type="button" data-atab="spots" class="admin-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+              <span id="tabLblSpots">สถานที่ท่องเที่ยว</span>
+            </button>
+            <button type="button" data-atab="members" class="admin-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+              <span id="tabLblMembers">สมาชิก &amp; แจ้งเตือนมือถือ</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="simulateOrderBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold">+ <span id="lblSimOrder">จำลองออเดอร์</span></button>
+            <button id="adminLogoutBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold"><span id="lblLogout">ออกจากระบบ</span></button>
+          </div>
+        </div>
+
+        <!-- TAB 1: ORDERS -->
+        <div id="adminTabOrders" class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblOrdersHeading" class="font-bold text-base text-slate-900">คำขอเรียกรถที่ส่งผ่านแอดมิน</h3>
+            <div id="adminOrdersList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: FLEET -->
+        <div id="adminTabFleet" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <span id="lblAdminMapTitle" class="font-bold text-sm">ติดตามตำแหน่งรถตู้ทุกคันแบบเรียลไทม์</span>
+              </div>
+              <div id="adminMap" class="w-full h-[360px]"></div>
+            </div>
+            <div id="adminFleetCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblAddVanTitle" class="font-bold text-sm text-slate-900">+ เพิ่มรถตู้และรูปคนขับ / รูปรถ</h3>
+            <form id="addVanForm" class="space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <input id="newVanId" type="text" required placeholder="LPQ-05" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+                <input id="newVanPlate" type="text" required placeholder="ทะเบียนรถ" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              </div>
+              <input id="newVanDriver" type="text" required placeholder="ชื่อคนขับ" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <select id="newVanClass" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50">
+                <option value="standard">Standard (10)</option>
+                <option value="vip">VIP Lounge (7)</option>
+                <option value="executive">Sprinter (12)</option>
+              </select>
+
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                <label id="lblUploadDriverPhoto" class="block text-[11px] font-semibold text-slate-700">อัปโหลดรูปคนขับ</label>
+                <input id="newDriverPhotoInput" type="file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-100 file:text-sky-800 file:font-semibold" />
+                <img id="previewDriverPhoto" class="hidden w-14 h-14 rounded-full object-cover border-2 border-white shadow" alt="driver preview" />
+              </div>
+
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                <label id="lblUploadVanPhoto" class="block text-[11px] font-semibold text-slate-700">อัปโหลดรูปรถตัวอย่าง</label>
+                <input id="newVanPhotoInput" type="file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-100 file:text-sky-800 file:font-semibold" />
+                <img id="previewVanPhoto" class="hidden w-full h-24 rounded-xl object-cover border border-slate-200" alt="van preview" />
+              </div>
+
+              <button id="btnSaveVan" type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs">บันทึกรถตู้เข้าสู่ระบบ</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 3: TOURIST SPOTS -->
+        <div id="adminTabSpots" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblAddSpotTitle" class="font-bold text-sm text-slate-900">+ เพิ่มสถานที่ท่องเที่ยว &amp; อัปโหลดรูป</h3>
+            <form id="addSpotForm" class="space-y-2.5">
+              <input id="newSpotName" type="text" required placeholder="ชื่อสถานที่" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="newSpotLat" type="number" step="0.0001" value="20.0562" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+                <input id="newSpotLng" type="number" step="0.0001" value="102.2124" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                <label id="lblUploadSpotPhoto" class="block text-[11px] font-semibold text-slate-700">อัปโหลดรูปสถานที่ท่องเที่ยว</label>
+                <input id="newSpotPhotoInput" type="file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-100 file:text-sky-800 file:font-semibold" />
+                <img id="previewSpotPhoto" class="hidden w-full h-24 rounded-xl object-cover border border-slate-200" alt="spot preview" />
+              </div>
+              <button id="btnSaveSpot" type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs">เพิ่มสถานที่ท่องเที่ยว</button>
+            </form>
+          </div>
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblSpotsListTitle" class="font-bold text-sm text-slate-900">รายการสถานที่ท่องเที่ยวในระบบ</h3>
+            <div id="adminSpotsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: MEMBERS (ADD/DELETE + SET PASSWORD) & PHONE ALERT SETTINGS -->
+        <div id="adminTabMembers" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 space-y-4">
+            <!-- Add Member + Set Password -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+              <h3 id="lblAddMemberTitle" class="font-bold text-sm text-slate-900">+ เพิ่มสมาชิก &amp; กำหนดรหัสผ่าน</h3>
+              <form id="addMemberForm" class="space-y-2.5">
+                <input id="newMemberName" type="text" required placeholder="ชื่อ-นามสกุล / โรงแรม" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+                <select id="newMemberRole" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50">
+                  <option value="driver">คนขับรถ (Driver - ไม่เห็นหลังบ้าน)</option>
+                  <option value="partner">พาร์ทเนอร์โรงแรม (Partner)</option>
+                  <option value="vip">ลูกค้าสมาชิก (VIP)</option>
+                </select>
+                <select id="newMemberVanId" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50"></select>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="newMemberUser" type="text" required placeholder="Username (เช่น driver2)" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+                  <input id="newMemberPass" type="text" required placeholder="รหัสผ่านสมาชิก" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+                </div>
+                <input id="newMemberPhone" type="tel" required placeholder="เบอร์โทร / WhatsApp (เช่น 85620...)" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+                <button id="btnSaveMember" type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs">เพิ่มสมาชิกและรหัสผ่าน</button>
+              </form>
+            </div>
+
+            <!-- Phone Push Alert Config (WhatsApp + Telegram Bot) -->
+            <div class="bg-white rounded-2xl border border-sky-200 shadow-sm p-4 space-y-2.5">
+              <h3 id="lblAlertConfigTitle" class="font-bold text-sm text-slate-900">📲 ตั้งค่าแจ้งเตือนส่งเข้าโทรศัพท์</h3>
+              <p id="lblAlertConfigDesc" class="text-[11px] text-slate-500">ใส่เบอร์ WhatsApp หรือ Telegram Bot เพื่อยิงแจ้งเตือนเข้ามือถือทันทีเมื่อมีออเดอร์</p>
+              <input id="cfgWhatsappInput" type="text" placeholder="เบอร์ WhatsApp แอดมิน (เช่น 8562055512345)" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <input id="cfgTgTokenInput" type="text" placeholder="Telegram Bot Token (ถ้ามี)" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <input id="cfgTgChatInput" type="text" placeholder="Telegram Chat ID (ถ้ามี)" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <button id="btnSaveAlertCfg" type="button" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">บันทึกการตั้งค่าแจ้งเตือน</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblMembersListTitle" class="font-bold text-sm text-slate-900">รายชื่อสมาชิกทั้งหมด (พร้อมรหัสเข้าสู่ระบบ)</h3>
+            <div id="adminMembersList" class="space-y-2"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== IN-APP LIVE CHAT MODAL ==================== -->
+  <div id="chatModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div id="chatModalTitle" class="font-bold text-sm truncate">💬 แชทออเดอร์</div>
+          <div id="chatModalSub" class="text-[11px] text-slate-300 truncate"></div>
+        </div>
+        <button id="closeChatModalBtn" type="button" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-sm font-bold shrink-0">✕</button>
+      </div>
+
+      <!-- Live Driver ETA Strip Inside Chat -->
+      <div id="chatLiveEtaBar" class="hidden px-4 py-2 bg-sky-50 border-b border-sky-100 text-xs font-semibold text-sky-900 flex items-center justify-between gap-2"></div>
+
+      <!-- Messages List -->
+      <div id="chatMessagesList" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-slate-50 min-h-[240px]"></div>
+
+      <!-- Quick Replies -->
+      <div id="chatQuickReplies" class="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto"></div>
+
+      <!-- Input Bar -->
+      <form id="chatSendForm" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+        <input id="chatMessageInput" type="text" required placeholder="พิมพ์ข้อความ..." class="flex-1 text-sm rounded-xl border border-slate-200 px-3.5 py-2 bg-slate-50 focus:outline-none focus:border-sky-500" />
+        <button id="chatSendBtn" type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0 transition">ส่ง</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      lo: {
+        subtitle: 'ຫຼວງພະບາງ • ເອີ້ນລົດຕູ້ງ່າຍໆ',
+        step1: '1. ເລືອກຈຸດຮັບ - ຈຸດສົ່ງ', myGps: 'ຕຳແໜ່ງຂ້ອຍ', pickup: '● ຈຸດຮັບ', dropoff: '● ຈຸດສົ່ງ',
+        pinBtn: 'ປັກໝຸດໃນແຜນທີ່', step2: '2. ເລືອກລົດຕູ້', now: 'ຮັບທັນທີ',
+        eta: 'ລົດມາຮອດໃນ', dist: 'ໄລຍະທາງຖະໜົນຈິງ', rec: 'ລາຄາແນະນຳ', min: 'ນາທີ', km: 'ກມ.',
+        phonePh: 'ເບີໂທ / WhatsApp / WeChat', findBtn: 'ສົ່ງຄຳຂໍເອີ້ນລົດ (ຜ່ານແອັດມິນ)',
+        myBookings: 'ສະຖານະຄຳຂໍຂອງທ່ານ', openGmap: 'ເປີດ Google Maps', customPin: '📍 ປັກໝຸດໃນແຜນທີ່',
+        myLocName: 'ຕຳແໜ່ງ GPS ປັດຈຸບັນ', spotsTitle: 'ສະຖານທີ່ທ່ອງທ່ຽວ (ແຕະເພື່ອເລືອກ)',
+        sentToast: 'ສົ່ງຄຳຂໍໃຫ້ແອັດມິນແລ້ວ! ກຳລັງລໍຖ້າແອັດມິນຈ່າຍງານ',
+        waitingBadge: 'ລໍຖ້າແອັດມິນຈ່າຍງານ', assignedBadge: 'ຮັບງານແລ້ວ',
+        mainRoute: 'ເສັ້ນທາງຫຼັກ', altRoute: 'ທາງຮອງ',
+        drvOnline: '🟢 ອອນລາຍ', drvOffline: '⚫ ອອຟລາຍ',
+        arriveIn: (m, k) => `ອີກ ~${m} ນາທີ (${k} ກມ.) ຮອດທ່ານ`,
+        chatBtn: '💬 ແຊັດ', chatTitle: '💬 ແຊັດອໍເດີ', chatPh: 'ພິມຂໍ້ຄວາມ...', chatSend: 'ສົ່ງ',
+        quickReplies: ['ກຳລັງໄປຮັບທ່ານ', 'ຮອດຈຸດຮັບແລ້ວ', 'ລໍຖ້າບຶດໜຶ່ງ', 'ຢູ່ຈຸດໃດແລ້ວ?'],
+        layers: { street: 'ເສັ້ນທາງ', topo: 'ພູມສັນຖານ', satellite: 'ດາວທຽມ' },
+        hubs: ['ໃຈກາງເມືອງ / ພະລາຊະວັງ (ຕະຫຼາດມືດ)', 'ສະໜາມບິນຫຼວງພະບາງ (LPQ)', 'ສະຖານີລົດໄຟ ຫຼວງພະບາງ', 'ນ້ຳຕົກຕາດກວາງຊີ (Kuang Si)'],
+        vans: ['Standard (10 ບ່ອນ)', 'VIP (7 ບ່ອນ)', 'Sprinter (12 ບ່ອນ)'],
+        adm: {
+          btn: 'Admin / ຄົນຂັບ', back: 'ໜ້າລູກຄ້າ', loginTitle: 'ເຂົ້າສູ່ລະບົບ (Admin / ຄົນຂັບລົດ)', loginBtn: 'ເຂົ້າສູ່ລະບົບ',
+          alertMsg: (n) => `ແຈ້ງເຕືອນ: ມີ ${n} ອໍເດີທີ່ຍັງບໍ່ມີຄົນຮັບງານ!`,
+          testSound: 'ທົດສອບສຽງ', simOrder: 'ຈຳລອງອໍເດີ', logout: 'ອອກຈາກລະບົບ',
+          tabOrders: 'ອໍເດີ & ແຈ້ງເຕືອນ', tabFleet: 'ຕິດຕາມລົດ & ເພີ່ມລົດ', tabSpots: 'ສະຖານທີ່ທ່ອງທ່ຽວ', tabMembers: 'ສະມາຊິກ & ແຈ້ງເຕືອນມືຖື',
+          ordersHeading: 'ຄຳຂໍເອີ້ນລົດທີ່ສົ່ງຜ່ານແອັດມິນ', unclaimed: '⚠ ຍັງບໍ່ມີຄົນຮັບອໍເດີ', claimed: '✓ ມີຄົນຮັບອໍເດີແລ້ວ',
+          assignBtn: 'ຈ່າຍງານ', waBtn: '📲 ສົ່ງເຂົ້າ WhatsApp', mapTitle: 'ຕິດຕາມຕຳແໜ່ງລົດຕູ້ທຸກຄັນແບບສົດ',
+          addVanTitle: '+ ເພີ່ມລົດຕູ້ ແລະ ຮູບຄົນຂັບ / ຮູບລົດ', upDriver: 'ອັບໂຫຼດຮູບຄົນຂັບ', upVan: 'ອັບໂຫຼດຮູບລົດຕົວຢ່າງ', saveVan: 'ບັນທຶກລົດຕູ້',
+          addSpotTitle: '+ ເພີ່ມສະຖານທີ່ທ່ອງທ່ຽວ & ອັບໂຫຼດຮູບ', upSpot: 'ອັບໂຫຼດຮູບສະຖານທີ່', saveSpot: 'ເພີ່ມສະຖານທີ່', spotsList: 'ລາຍການສະຖານທີ່ທ່ອງທ່ຽວ',
+          addMemberTitle: '+ ເພີ່ມສະມາຊິກ & ຕັ້ງລະຫັດຜ່ານ', saveMember: 'ບັນທຶກສະມາຊິກ', membersList: 'ລາຍຊື່ສະມາຊິກທັງໝົດ',
+          delBtn: 'ລຶບ', confirmDel: 'ຢືນຢັນລຶບ?',
+          noPhoto: 'ຍັງບໍ່ມີຮູບ', platePh: 'ທະບຽນລົດ', driverPh: 'ຊື່ຄົນຂັບ', spotPh: 'ຊື່ສະຖານທີ່', memberPh: 'ຊື່-ນາມສະກຸນ / ໂຮງແຮມ',
+          drvTitle: 'ໜ້າຕ່າງຄົນຂັບລົດ (Driver)', drvJobs: 'ງານທີ່ລໍຖ້າຮັບ & ງານຂອງທ່ານ', drvAccept: 'ຮັບງານນີ້',
+          drvGoOnline: 'ອອນລາຍ', drvGoOffline: 'ອອຟລາຍ', drvShareGps: 'ອັບເດດ GPS ຈິງ',
+          drvOnlineTxt: 'ອອນລາຍ • ກຳລັງແຊຣ໌ຕຳແໜ່ງໃຫ້ລູກຄ້າ', drvOfflineTxt: 'ອອຟລາຍ • ບໍ່ໄດ້ແຊຣ໌ຕຳແໜ່ງ'
+        }
+      },
+      th: {
+        subtitle: 'หลวงพระบาง • เรียกรถตู้ง่าย ๆ',
+        step1: '1. เลือกจุดรับ - จุดส่ง', myGps: 'ตำแหน่งฉัน', pickup: '● จุดรับ', dropoff: '● จุดส่ง',
+        pinBtn: 'ปักหมุดบนแผนที่', step2: '2. เลือกรถตู้', now: 'รับทันที',
+        eta: 'รถถึงใน', dist: 'ระยะทางถนนจริง', rec: 'ราคาแนะนำ', min: 'นาที', km: 'กม.',
+        phonePh: 'เบอร์โทร / WhatsApp / WeChat', findBtn: 'ส่งคำขอเรียกรถ (ผ่านแอดมิน)',
+        myBookings: 'สถานะคำขอของคุณ', openGmap: 'เปิด Google Maps', customPin: '📍 ปักหมุดบนแผนที่',
+        myLocName: 'ตำแหน่ง GPS ปัจจุบันของฉัน', spotsTitle: 'สถานที่ท่องเที่ยวยอดนิยม (แตะเพื่อเลือกเป็นจุดส่ง)',
+        sentToast: 'ส่งคำขอให้แอดมินแล้ว! กำลังรอแอดมินจ่ายงานให้คนขับ',
+        waitingBadge: 'รอแอดมินจ่ายงาน', assignedBadge: 'รับงานแล้ว',
+        mainRoute: 'เส้นทางหลัก', altRoute: 'ทางรอง',
+        drvOnline: '🟢 ออนไลน์', drvOffline: '⚫ ออฟไลน์',
+        arriveIn: (m, k) => `อีก ~${m} นาที (${k} กม.) ถึงคุณ`,
+        chatBtn: '💬 แชท', chatTitle: '💬 แชทออเดอร์', chatPh: 'พิมพ์ข้อความ...', chatSend: 'ส่ง',
+        quickReplies: ['กำลังเดินทางไปรับ', 'ถึงจุดรับแล้วครับ', 'รอสักครู่นะครับ', 'ตอนนี้รถอยู่ตรงไหน?'],
+        layers: { street: 'สัญจร', topo: 'ภูมิสัณฐาน', satellite: 'ดาวเทียม' },
+        hubs: ['ใจกลางเมือง / ตลาดมืดหลวงพระบาง', 'สนามบินหลวงพระบาง (LPQ)', 'สถานีรถไฟลาว-จีน หลวงพระบาง', 'น้ำตกตาดกวางสี (Kuang Si)'],
+        vans: ['Standard (10 ที่นั่ง)', 'VIP (7 ที่นั่ง)', 'Sprinter (12 ที่นั่ง)'],
+        adm: {
+          btn: 'Admin / คนขับ', back: 'หน้าลูกค้า', loginTitle: 'เข้าสู่ระบบ (Admin / คนขับรถ)', loginBtn: 'เข้าสู่ระบบ',
+          alertMsg: (n) => `แจ้งเตือน: มี ${n} ออเดอร์ที่ยังไม่มีคนรับงาน!`,
+          testSound: 'ทดสอบเสียง', simOrder: 'จำลองออเดอร์เข้า', logout: 'ออกจากระบบ',
+          tabOrders: 'ออเดอร์ & แจ้งเตือน', tabFleet: 'ติดตามรถ & เพิ่มรถ', tabSpots: 'สถานที่ท่องเที่ยว', tabMembers: 'สมาชิก & แจ้งเตือนมือถือ',
+          ordersHeading: 'คำขอเรียกรถที่ส่งผ่านแอดมิน', unclaimed: '⚠ ยังไม่มีคนรับออเดอร์', claimed: '✓ มีคนรับออเดอร์แล้ว',
+          assignBtn: 'จ่ายงาน', waBtn: '📲 ส่งเข้า WhatsApp', mapTitle: 'ติดตามตำแหน่งรถตู้ทุกคันแบบเรียลไทม์',
+          addVanTitle: '+ เพิ่มรถตู้และรูปคนขับ / รูปรถ', upDriver: 'อัปโหลดรูปคนขับ', upVan: 'อัปโหลดรูปรถตัวอย่าง', saveVan: 'บันทึกรถตู้เข้าสู่ระบบ',
+          addSpotTitle: '+ เพิ่มสถานที่ท่องเที่ยว & อัปโหลดรูป', upSpot: 'อัปโหลดรูปสถานที่', saveSpot: 'เพิ่มสถานที่ท่องเที่ยว', spotsList: 'รายการสถานที่ท่องเที่ยวในระบบ',
+          addMemberTitle: '+ เพิ่มสมาชิก & กำหนดรหัสผ่าน', saveMember: 'เพิ่มสมาชิกและรหัสผ่าน', membersList: 'รายชื่อสมาชิกทั้งหมด',
+          delBtn: 'ลบ', confirmDel: 'ยืนยันลบ?',
+          noPhoto: 'ยังไม่มีรูป', platePh: 'ทะเบียนรถ', driverPh: 'ชื่อคนขับ', spotPh: 'ชื่อสถานที่', memberPh: 'ชื่อ-นามสกุล / โรงแรม',
+          drvTitle: 'หน้าต่างคนขับรถ (Driver)', drvJobs: 'งานที่รอรับ & งานของคุณ', drvAccept: 'รับออเดอร์นี้',
+          drvGoOnline: 'ออนไลน์', drvGoOffline: 'ออฟไลน์', drvShareGps: 'อัปเดต GPS จริง',
+          drvOnlineTxt: 'ออนไลน์ • กำลังแชร์ตำแหน่งให้ลูกค้า', drvOfflineTxt: 'ออฟไลน์ • ปิดการแชร์ตำแหน่ง'
+        }
+      },
+      en: {
+        subtitle: 'Luang Prabang • Easy Van Booking',
+        step1: '1. Pickup & Dropoff', myGps: 'My GPS', pickup: '● Pickup', dropoff: '● Dropoff',
+        pinBtn: 'Pin on Map', step2: '2. Choose Van', now: 'Now',
+        eta: 'ETA', dist: 'Road Distance', rec: 'Suggested', min: 'min', km: 'km',
+        phonePh: 'Phone / WhatsApp / WeChat', findBtn: 'Send Request (via Admin)',
+        myBookings: 'Your Request Status', openGmap: 'Open Google Maps', customPin: '📍 Custom Map Pin',
+        myLocName: 'My Current GPS Location', spotsTitle: 'Popular Attractions (Tap to set Dropoff)',
+        sentToast: 'Request sent to Admin! Waiting for driver assignment.',
+        waitingBadge: 'Waiting for Admin', assignedBadge: 'Assigned',
+        mainRoute: 'Main Road', altRoute: 'Secondary',
+        drvOnline: '🟢 Online', drvOffline: '⚫ Offline',
+        arriveIn: (m, k) => `~${m} min (${k} km) away`,
+        chatBtn: '💬 Chat', chatTitle: '💬 Order Chat', chatPh: 'Type a message...', chatSend: 'Send',
+        quickReplies: ['On my way to pick you up', 'Arrived at pickup point', 'Please wait a moment', 'Where are you now?'],
+        layers: { street: 'Street', topo: 'Terrain', satellite: 'Satellite' },
+        hubs: ['City Center / Night Market', 'Luang Prabang Airport (LPQ)', 'Luang Prabang Railway Station', 'Kuang Si Falls'],
+        vans: ['Standard (10 Seats)', 'VIP (7 Seats)', 'Sprinter (12 Seats)'],
+        adm: {
+          btn: 'Admin / Driver', back: 'Customer View', loginTitle: 'Portal Login (Admin / Driver)', loginBtn: 'Login',
+          alertMsg: (n) => `Alert: ${n} unclaimed order(s) waiting for driver!`,
+          testSound: 'Test Sound', simOrder: 'Simulate Order', logout: 'Logout',
+          tabOrders: 'Orders & Alerts', tabFleet: 'Live Fleet & Add Van', tabSpots: 'Tourist Spots', tabMembers: 'Members & Phone Alerts',
+          ordersHeading: 'Incoming Ride Requests (Admin Queue)', unclaimed: '⚠ Unclaimed Order', claimed: '✓ Driver Assigned',
+          assignBtn: 'Assign', waBtn: '📲 Send WhatsApp', mapTitle: 'Live Fleet GPS Tracking',
+          addVanTitle: '+ Add Van, Driver Photo & Van Photo', upDriver: 'Upload Driver Photo', upVan: 'Upload Van Photo', saveVan: 'Save Van',
+          addSpotTitle: '+ Add Tourist Spot & Photo', upSpot: 'Upload Spot Photo', saveSpot: 'Add Spot', spotsList: 'Tourist Spots List',
+          addMemberTitle: '+ Add Member & Set Password', saveMember: 'Save Member', membersList: 'All Members & Passwords',
+          delBtn: 'Delete', confirmDel: 'Confirm?',
+          noPhoto: 'No photo', platePh: 'License Plate', driverPh: 'Driver Name', spotPh: 'Spot Name', memberPh: 'Full Name / Hotel',
+          drvTitle: 'Driver Job Portal', drvJobs: 'Available & Assigned Jobs', drvAccept: 'Accept Job',
+          drvGoOnline: 'Online', drvGoOffline: 'Offline', drvShareGps: 'Share Real GPS',
+          drvOnlineTxt: 'Online • Sharing live GPS to customers', drvOfflineTxt: 'Offline • GPS hidden'
+        }
+      },
+      zh: {
+        subtitle: '琅勃拉邦 • 轻松包车与接送',
+        step1: '1. 选择上车与下车地点', myGps: '我的定位', pickup: '● 上车点', dropoff: '● 目的地',
+        pinBtn: '地图选点', step2: '2. 选择车型', now: '立即用车',
+        eta: '预计到达', dist: '实际公路里程', rec: '参考价格', min: '分钟', km: '公里',
+        phonePh: '电话 / WhatsApp / 微信 (WeChat)', findBtn: '提交叫车请求（管理员派单）',
+        myBookings: '订单状态', openGmap: '打开 Google 地图', customPin: '📍 地图自选位置',
+        myLocName: '我的当前GPS位置', spotsTitle: '热门景点（点击设为目的地）',
+        sentToast: '已发送给管理员！正在等待安排司机接单。',
+        waitingBadge: '等待派单', assignedBadge: '已接单',
+        mainRoute: '主干道', altRoute: '备选路线',
+        drvOnline: '🟢 在线', drvOffline: '⚫ 离线',
+        arriveIn: (m, k) => `距您 ${k} 公里 • 约 ${m} 分钟到达`,
+        chatBtn: '💬 聊天', chatTitle: '💬 订单聊天', chatPh: '输入消息...', chatSend: '发送',
+        quickReplies: ['正在前往接您', '已到达上车点', '请稍等一下', '请问您现在在哪里？'],
+        layers: { street: '交通', topo: '地形', satellite: '卫星' },
+        hubs: ['市中心 / 琅勃拉邦夜市', '琅勃拉邦国际机场 (LPQ)', '中老铁路琅勃拉邦火车站', '关西瀑布 (Kuang Si)'],
+        vans: ['舒适型 (10座)', '商务VIP (7座)', '大型客车 (12座)'],
+        adm: {
+          btn: '管理员 / 司机', back: '返回乘客端', loginTitle: '系统登录 (管理员 / 司机)', loginBtn: '登录',
+          alertMsg: (n) => `提醒：有 ${n} 个新订单尚未分配司机！`,
+          testSound: '测试提示音', simOrder: '模拟新订单', logout: '退出登录',
+          tabOrders: '订单与提醒', tabFleet: '实时追踪与添车', tabSpots: '旅游景点', tabMembers: '会员密码与手机提醒',
+          ordersHeading: '待处理叫车请求（接单状态追踪）', unclaimed: '⚠ 暂无人接单', claimed: '✓ 已分配司机',
+          assignBtn: '派单', waBtn: '📲 发到 WhatsApp', mapTitle: '所有车辆实时GPS定位',
+          addVanTitle: '+ 添加车辆与司机/车辆照片', upDriver: '上传司机照片', upVan: '上传车辆照片', saveVan: '保存车辆',
+          addSpotTitle: '+ 添加旅游景点与照片', upSpot: '上传景点照片', saveSpot: '添加景点', spotsList: '景点列表',
+          addMemberTitle: '+ 添加会员并设置密码', saveMember: '保存会员', membersList: '所有会员列表',
+          delBtn: '删除', confirmDel: '确认删除?',
+          noPhoto: '暂无照片', platePh: '车牌号', driverPh: '司机姓名', spotPh: '景点名称', memberPh: '姓名 / 酒店名称',
+          drvTitle: '司机接单页面', drvJobs: '待接单与我的订单', drvAccept: '立即接单',
+          drvGoOnline: '在线', drvGoOffline: '离线', drvShareGps: '共享实时GPS',
+          drvOnlineTxt: '在线 • 正在向乘客共享实时位置', drvOfflineTxt: '离线 • 已暂停共享位置'
+        }
+      }
+    };
+
+    const HUB_COORDS = [
+      { id: 'palace', lat: 19.8921, lng: 102.1356 },
+      { id: 'lpq_air', lat: 19.8991, lng: 102.1625 },
+      { id: 'lpq_rail', lat: 19.8675, lng: 102.2139 },
+      { id: 'kuangsi', lat: 19.7497, lng: 101.9921 }
+    ];
+
+    const VAN_CLASSES = [
+      { id: 'standard', baseFare: 150000, perKm: 25000 },
+      { id: 'vip', baseFare: 220000, perKm: 32000 },
+      { id: 'executive', baseFare: 190000, perKm: 28000 }
+    ];
+
+    const TILE_URLS = {
+      street: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      topo: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    };
+
+    const ROAD_CORRIDORS = [
+      { aLat: 19.8921, aLng: 102.1356, bLat: 19.8991, bLng: 102.1625 },
+      { aLat: 19.8991, aLng: 102.1625, bLat: 19.8675, bLng: 102.2139 },
+      { aLat: 19.8921, aLng: 102.1356, bLat: 19.8675, bLng: 102.2139 },
+      { aLat: 19.8921, aLng: 102.1356, bLat: 19.7497, bLng: 101.9921 }
+    ];
+
+    const state = {
+      lang: 'th',
+      mapLayer: 'street',
+      showPortal: false,
+      authRole: null,
+      currentUser: null,
+      adminTab: 'orders',
+      pinMode: 'pickup',
+      selectedClassId: 'standard',
+      offerFare: null,
+      pickupIdx: 0,
+      dropoffIdx: 2,
+      pickup: { ...HUB_COORDS[0], customName: null },
+      dropoff: { ...HUB_COORDS[2], customName: null },
+      routes: [],
+      selectedRouteIdx: 0,
+      activeChatOrderId: null,
+      confirmDeleteMemberId: null,
+      gpsWatchId: null,
+      alertCfg: {
+        whatsapp: '8562055512345',
+        tgToken: '',
+        tgChatId: ''
+      },
+      vans: [
+        { id: 'LPQ-01', plate: 'ກກ 4512', driver: 'Somchai', classId: 'standard', status: 'available', online: true, photo: '', driverPhoto: '', corridor: 0, t: 0.25, dir: 1, lat: 19.894, lng: 102.142 },
+        { id: 'LPQ-02', plate: 'ກຂ 8891', driver: 'Vixay', classId: 'vip', status: 'available', online: true, photo: '', driverPhoto: '', corridor: 1, t: 0.40, dir: 1, lat: 19.886, lng: 102.183 },
+        { id: 'LPQ-03', plate: 'ກຄ 3309', driver: 'Thanakorn', classId: 'executive', status: 'available', online: true, photo: '', driverPhoto: '', corridor: 2, t: 0.60, dir: -1, lat: 19.878, lng: 102.178 },
+        { id: 'LPQ-04', plate: 'ກງ 7120', driver: 'Bounmy', classId: 'standard', status: 'busy', online: false, photo: '', driverPhoto: '', corridor: 3, t: 0.50, dir: 1, lat: 19.821, lng: 102.063 }
+      ],
+      members: [
+        { id: 'M-01', name: 'Somchai (LPQ-01)', role: 'driver', username: 'driver1', password: '1234', vanId: 'LPQ-01', phone: '8562055512345' },
+        { id: 'M-02', name: 'Grand Luang Prabang Hotel', role: 'partner', username: 'hotel1', password: '1234', vanId: '', phone: '85671254888' }
+      ],
+      spots: [
+        { id: 'S-01', name: 'Kuang Si Falls', lat: 19.7497, lng: 101.9921, photo: '' },
+        { id: 'S-02', name: 'Luang Prabang Night Market', lat: 19.8921, lng: 102.1356, photo: '' }
+      ],
+      orders: [
+        { id: 'ORD-1001', phone: '020-9988-7766', pickup: 'City Center / Night Market', dropoff: 'Railway Station', pickupLat: 19.8921, pickupLng: 102.1356, vanClass: 'standard', fare: 440000, assignedVanId: null, createdAt: '21:45' }
+      ],
+      chats: {
+        'ORD-1001': [
+          { sender: 'admin', name: 'Admin', text: 'รับคำขอแล้ว กำลังประสานคนขับให้ครับ', time: '21:46' }
+        ]
+      }
+    };
+
+    function playAlertChime() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch (e) {}
+    }
+
+    async function sendTelegramAlert(order) {
+      const { tgToken, tgChatId } = state.alertCfg;
+      if (!tgToken || !tgChatId) return;
+      const text = `🚐 VanFlow Laos New Order!\nID: ${order.id}\nFrom: ${order.pickup}\nTo: ${order.dropoff}\nPrice: ${order.fare.toLocaleString()} LAK\nPhone: ${order.phone}`;
+      try {
+        await fetch(`https://api.telegram.org/bot${encodeURIComponent(tgToken)}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: tgChatId, text })
+        });
+      } catch (e) {}
+    }
+
+    function getWhatsAppOrderUrl(order) {
+      const num = (state.alertCfg.whatsapp || '').replace(/\D/g, '');
+      const msg = encodeURIComponent(`🚐 VanFlow Laos [${order.id}]\nจุดรับ: ${order.pickup}\nจุดส่ง: ${order.dropoff}\nราคา: ${order.fare.toLocaleString()} ₭\nโทร: ${order.phone}`);
+      return `https://wa.me/${num}?text=${msg}`;
+    }
+
+    function notifyNewOrder(order) {
+      playAlertChime();
+      sendTelegramAlert(order);
+      showToast(`${order.id}: ${I18N[state.lang].adm.unclaimed}`, 'info');
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('VanFlow Laos', { body: `${order.id}: ${order.pickup} → ${order.dropoff}` });
+        }
+      } catch (e) {}
+    }
+
+    function haversineKm(a, b, c, d) {
+      const R = 6371, dLat = (c - a) * Math.PI / 180, dLng = (d - b) * Math.PI / 180;
+      const x = Math.sin(dLat/2)**2 + Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLng/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+    const roadKmFallback = (a, b, c, d) => Math.max(0.5, haversineKm(a, b, c, d) * 1.35);
+    const etaMin = (km) => Math.max(2, Math.round((km / 30) * 60));
+
+    function getVanEtaToPoint(van, lat, lng) {
+      const km = roadKmFallback(van.lat, van.lng, lat, lng);
+      return { km: km.toFixed(1), min: etaMin(km) };
+    }
+
+    async function fetchRealRoadRoute() {
+      const url = `https://router.project-osrm.org/route/v1/driving/${state.pickup.lng},${state.pickup.lat};${state.dropoff.lng},${state.dropoff.lat}?overview=full&alternatives=true&geometries=geojson`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('OSRM error');
+        const data = await res.json();
+        if (data.routes && data.routes.length > 0) {
+          state.routes = data.routes.slice(0, 2).map(r => ({
+            km: Math.max(0.5, r.distance / 1000),
+            min: Math.max(2, Math.round(r.duration / 60)),
+            coords: r.geometry.coordinates.map(c => [c[1], c[0]]),
+            exact: true
+          }));
+        } else { throw new Error('No route'); }
+      } catch (err) {
+        const km = roadKmFallback(state.pickup.lat, state.pickup.lng, state.dropoff.lat, state.dropoff.lng);
+        state.routes = [{ km, min: etaMin(km), coords: [[state.pickup.lat, state.pickup.lng], [state.dropoff.lat, state.dropoff.lng]], exact: false }];
+      }
+      state.selectedRouteIdx = 0;
+      state.offerFare = null;
+      renderAll();
+      if (userMap && state.routes[0]) userMap.fitBounds(L.latLngBounds(state.routes[0].coords), { padding: [45, 45] });
+    }
+
+    function getActiveRoute() {
+      return state.routes[state.selectedRouteIdx] || state.routes[0] || { km: 12.5, min: 22, coords: [[state.pickup.lat, state.pickup.lng], [state.dropoff.lat, state.dropoff.lng]], exact: false };
+    }
+
+    function getCandidates() {
+      return state.vans
+        .filter(v => v.online && v.status === 'available')
+        .map(v => ({ ...v, eta: etaMin(roadKmFallback(v.lat, v.lng, state.pickup.lat, state.pickup.lng)) }))
+        .sort((a, b) => a.eta - b.eta);
+    }
+
+    function calcFare() {
+      const cls = VAN_CLASSES.find(c => c.id === state.selectedClassId) || VAN_CLASSES[0];
+      const activeR = getActiveRoute();
+      const rec = Math.round((cls.baseFare + activeR.km * cls.perKm) / 10000) * 10000;
+      return { km: activeR.km, min: activeR.min, rec };
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium text-white ${type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-900' : 'bg-emerald-600'}`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    let userMap, adminMap, activeTileLayer, pMarker, dMarker;
+    let routeLines = [];
+    const uVanMarkers = {}, aVanMarkers = {};
+
+    function setMapTileLayer(layerKey) {
+      state.mapLayer = layerKey;
+      if (activeTileLayer && userMap) userMap.removeLayer(activeTileLayer);
+      activeTileLayer = L.tileLayer(TILE_URLS[layerKey] || TILE_URLS.street, { attribution: 'Tiles &copy; Esri', maxZoom: 19 }).addTo(userMap);
+      renderLayerButtons();
+    }
+
+    function renderLayerButtons() {
+      const t = I18N[state.lang];
+      document.querySelectorAll('.map-layer-btn').forEach(btn => {
+        const key = btn.dataset.layer;
+        btn.textContent = t.layers[key];
+        btn.className = key === state.mapLayer ? 'map-layer-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm' : 'map-layer-btn px-2.5 py-1 rounded-lg text-slate-600';
+      });
+    }
+
+    function initMaps() {
+      userMap = L.map('userMap').setView([19.8921, 102.1550], 13);
+      setMapTileLayer('street');
+      userMap.on('click', (e) => {
+        const { lat, lng } = e.latlng;
+        if (state.pinMode === 'pickup') { state.pickup = { lat, lng, customName: `${lat.toFixed(4)}, ${lng.toFixed(4)}` }; state.pickupIdx = -1; }
+        else { state.dropoff = { lat, lng, customName: `${lat.toFixed(4)}, ${lng.toFixed(4)}` }; state.dropoffIdx = -1; }
+        fetchRealRoadRoute();
+      });
+      adminMap = L.map('adminMap').setView([19.8850, 102.1550], 12);
+      L.tileLayer(TILE_URLS.street, { attribution: 'Tiles &copy; Esri', maxZoom: 19 }).addTo(adminMap);
+    }
+
+    const pinIcon = (t, bg) => L.divIcon({ className: '', html: `<div class="pin-marker" style="width:30px;height:30px;background:${bg};">${t}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+    const vanIcon = (v, txt) => {
+      const bg = !v.online ? '#64748b' : v.status === 'available' ? '#0284c7' : '#f59e0b';
+      return L.divIcon({ className: '', html: `<div class="van-marker-badge px-2" style="height:26px;min-width:52px;background:${bg};">${txt}</div>`, iconSize: [68, 26], iconAnchor: [34, 13] });
+    };
+
+    function syncUserMap() {
+      if (!userMap) return;
+      if (pMarker) userMap.removeLayer(pMarker);
+      if (dMarker) userMap.removeLayer(dMarker);
+      routeLines.forEach(l => userMap.removeLayer(l));
+      routeLines = [];
+      pMarker = L.marker([state.pickup.lat, state.pickup.lng], { icon: pinIcon('A', '#10b981') }).addTo(userMap);
+      dMarker = L.marker([state.dropoff.lat, state.dropoff.lng], { icon: pinIcon('B', '#f43f5e') }).addTo(userMap);
+      state.routes.forEach((r, idx) => {
+        if (idx === state.selectedRouteIdx) return;
+        routeLines.push(L.polyline(r.coords, { color: '#64748b', weight: 4, opacity: 0.65, dashArray: '6,8' }).addTo(userMap));
+      });
+      const activeR = getActiveRoute();
+      routeLines.push(L.polyline(activeR.coords, { color: state.mapLayer === 'satellite' ? '#38bdf8' : '#0284c7', weight: 6, opacity: 0.95, dashArray: activeR.exact ? null : '8,8' }).addTo(userMap));
+
+      const t = I18N[state.lang];
+      state.vans.forEach(v => {
+        const info = getVanEtaToPoint(v, state.pickup.lat, state.pickup.lng);
+        const label = v.online ? `${v.id.replace('LPQ-','')}•${info.min}m` : `${v.id.replace('LPQ-','')}•OFF`;
+        const icon = vanIcon(v, label);
+        if (!uVanMarkers[v.id]) uVanMarkers[v.id] = L.marker([v.lat, v.lng], { icon }).addTo(userMap);
+        else { uVanMarkers[v.id].setLatLng([v.lat, v.lng]); uVanMarkers[v.id].setIcon(icon); }
+        const statusStr = v.online ? t.drvOnline : t.drvOffline;
+        uVanMarkers[v.id].bindPopup(`<b>${v.id}</b> (${v.plate})<br>${v.driver} • ${statusStr}<br>${v.online ? t.arriveIn(info.min, info.km) : ''}`);
+      });
+      document.getElementById('openGoogleMapsLink').href = `https://www.google.com/maps/dir/?api=1&origin=${state.pickup.lat},${state.pickup.lng}&destination=${state.dropoff.lat},${state.dropoff.lng}&travelmode=driving`;
+    }
+
+    function updatePendingBadges() {
+      const t = I18N[state.lang];
+      const unclaimedCount = state.orders.filter(o => !o.assignedVanId).length;
+      const hdrBadge = document.getElementById('hdrPendingBadge');
+      hdrBadge.textContent = unclaimedCount;
+      hdrBadge.classList.toggle('hidden', unclaimedCount === 0);
+      hdrBadge.classList.toggle('flex', unclaimedCount > 0);
+      document.getElementById('tabOrderCount').textContent = unclaimedCount;
+      document.getElementById('adminAlertBanner').classList.toggle('hidden', unclaimedCount === 0);
+      document.getElementById('adminAlertText').textContent = t.adm.alertMsg(unclaimedCount);
+    }
+
+    function openChatModal(orderId) {
+      state.activeChatOrderId = orderId;
+      if (!state.chats[orderId]) state.chats[orderId] = [];
+      renderChatModal();
+      document.getElementById('chatModal').classList.remove('hidden');
+    }
+
+    function renderChatModal() {
+      if (!state.activeChatOrderId) return;
+      const t = I18N[state.lang];
+      const ord = state.orders.find(o => o.id === state.activeChatOrderId);
+      if (!ord) return;
+
+      document.getElementById('chatModalTitle').textContent = `${t.chatTitle} ${ord.id}`;
+      document.getElementById('chatModalSub').textContent = `${ord.pickup} → ${ord.dropoff}`;
+      document.getElementById('chatMessageInput').placeholder = t.chatPh;
+      document.getElementById('chatSendBtn').textContent = t.chatSend;
+
+      const etaBar = document.getElementById('chatLiveEtaBar');
+      const van = state.vans.find(v => v.id === ord.assignedVanId);
+      if (van) {
+        const info = getVanEtaToPoint(van, ord.pickupLat || state.pickup.lat, ord.pickupLng || state.pickup.lng);
+        etaBar.classList.remove('hidden');
+        etaBar.innerHTML = `<span>${van.id} (${van.driver}) • ${van.online ? t.drvOnline : t.drvOffline}</span><span>${van.online ? t.arriveIn(info.min, info.km) : ''}</span>`;
+      } else {
+        etaBar.classList.add('hidden');
+      }
+
+      const myRole = state.showPortal ? (state.authRole || 'admin') : 'customer';
+      const msgs = state.chats[ord.id] || [];
+      const listEl = document.getElementById('chatMessagesList');
+      listEl.innerHTML = msgs.length === 0
+        ? `<div class="text-center text-xs text-slate-400 py-8">...</div>`
+        : msgs.map(m => {
+            const isMine = m.sender === myRole;
+            return `
+              <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                <span class="text-[10px] text-slate-400 mb-0.5 px-1">${m.name} • ${m.time}</span>
+                <div class="max-w-[82%] px-3.5 py-2 rounded-2xl text-xs sm:text-sm ${isMine ? 'bg-sky-600 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'}">
+                  ${m.text}
+                </div>
+              </div>`;
+          }).join('');
+      listEl.scrollTop = listEl.scrollHeight;
+
+      const qrEl = document.getElementById('chatQuickReplies');
+      qrEl.innerHTML = t.quickReplies.map(txt => `
+        <button type="button" class="chat-qr-btn shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-900 text-[11px] font-medium transition">${txt}</button>
+      `).join('');
+      qrEl.querySelectorAll('.chat-qr-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sendChatMessage(btn.textContent);
+        });
+      });
+    }
+
+    function sendChatMessage(text) {
+      if (!state.activeChatOrderId || !text.trim()) return;
+      const role = state.showPortal ? (state.authRole || 'admin') : 'customer';
+      const senderName = role === 'admin' ? 'Admin' : role === 'driver' ? (state.currentUser ? state.currentUser.name : 'Driver') : 'Customer';
+      if (!state.chats[state.activeChatOrderId]) state.chats[state.activeChatOrderId] = [];
+      state.chats[state.activeChatOrderId].push({
+        sender: role,
+        name: senderName,
+        text: text.trim(),
+        time: new Date().toTimeString().slice(0, 5)
+      });
+      renderChatModal();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderCustomer();
+      renderPortal();
+      if (!document.getElementById('chatModal').classList.contains('hidden')) {
+        renderChatModal();
+      }
+    }
+
+    function renderCustomer() {
+      const t = I18N[state.lang];
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.className = b.dataset.lang === state.lang ? 'lang-btn px-2 sm:px-2.5 py-1 rounded-lg transition bg-sky-500 text-white' : 'lang-btn px-2 sm:px-2.5 py-1 rounded-lg transition text-slate-300 hover:text-white';
+      });
+      renderLayerButtons();
+      document.getElementById('hdrSubtitle').textContent = t.subtitle;
+      document.getElementById('toggleAdminLabel').textContent = state.showPortal ? t.adm.back : t.adm.btn;
+      document.getElementById('lblStep1').textContent = t.step1;
+      document.getElementById('lblMyGps').textContent = t.myGps;
+      document.getElementById('lblPickup').textContent = t.pickup;
+      document.getElementById('lblDropoff').textContent = t.dropoff;
+      document.getElementById('pinPickupModeBtn').textContent = t.pinBtn;
+      document.getElementById('pinDropoffModeBtn').textContent = t.pinBtn;
+      document.getElementById('lblStep2').textContent = t.step2;
+      document.getElementById('optNow').textContent = t.now;
+      document.getElementById('lblEta').textContent = t.eta;
+      document.getElementById('lblDist').textContent = t.dist;
+      document.getElementById('lblRec').textContent = t.rec;
+      document.getElementById('passengerPhoneInput').placeholder = t.phonePh;
+      document.getElementById('lblFindBtn').textContent = t.findBtn;
+      document.getElementById('lblMyBookings').textContent = t.myBookings;
+      document.getElementById('lblOpenGmap').textContent = t.openGmap;
+      document.getElementById('lblPopularSpots').textContent = t.spotsTitle;
+
+      const bar = document.getElementById('routeOptionsBar');
+      bar.innerHTML = state.routes.map((r, idx) => {
+        const active = idx === state.selectedRouteIdx;
+        const label = idx === 0 ? t.mainRoute : t.altRoute;
+        const dotColor = idx === 0 ? 'bg-sky-600' : 'bg-slate-500';
+        return `<button type="button" data-ridx="${idx}" class="route-opt-btn px-3 py-1 rounded-full border font-semibold flex items-center gap-1.5 transition ${active ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-sky-400'}">
+          <span class="w-2 h-2 rounded-full ${active ? 'bg-white' : dotColor}"></span>
+          <span>${label}: ${r.km.toFixed(1)} ${t.km} (${r.min} ${t.min})</span>
+        </button>`;
+      }).join('');
+      bar.querySelectorAll('.route-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.selectedRouteIdx = parseInt(btn.dataset.ridx, 10); state.offerFare = null; renderCustomer(); });
+      });
+
+      document.getElementById('pinPickupModeBtn').className = state.pinMode === 'pickup' ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white' : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200';
+      document.getElementById('pinDropoffModeBtn').className = state.pinMode === 'dropoff' ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-600 text-white' : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200';
+
+      const opts = HUB_COORDS.map((h, i) => `<option value="${i}">${t.hubs[i]}</option>`).join('') + `<option value="-1">${t.customPin}</option>`;
+      document.getElementById('pickupHubSelect').innerHTML = opts;
+      document.getElementById('dropoffHubSelect').innerHTML = opts;
+      document.getElementById('pickupHubSelect').value = String(state.pickupIdx);
+      document.getElementById('dropoffHubSelect').value = String(state.dropoffIdx);
+
+      const spotsSec = document.getElementById('customerSpotsSection');
+      const spotsList = document.getElementById('customerSpotsList');
+      spotsSec.classList.toggle('hidden', state.spots.length === 0);
+      spotsList.innerHTML = state.spots.map(s => `
+        <button type="button" data-spot-id="${s.id}" class="cust-spot-btn shrink-0 w-36 rounded-xl border border-slate-200 bg-slate-50 hover:border-sky-400 overflow-hidden text-left transition">
+          ${s.photo ? `<img src="${s.photo}" class="w-full h-16 object-cover" alt="${s.name}" />` : `<div class="w-full h-12 bg-sky-100 flex items-center justify-center text-sky-700 font-bold text-xs">📍 LPQ</div>`}
+          <div class="p-1.5 text-[11px] font-semibold text-slate-800 truncate">${s.name}</div>
+        </button>`).join('');
+      spotsList.querySelectorAll('.cust-spot-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sp = state.spots.find(x => x.id === btn.dataset.spotId);
+          if (sp) { state.dropoff = { lat: sp.lat, lng: sp.lng, customName: sp.name }; state.dropoffIdx = -1; fetchRealRoadRoute(); }
+        });
+      });
+
+      const clsEl = document.getElementById('vanClassList');
+      clsEl.innerHTML = VAN_CLASSES.map((c, idx) => {
+        const sel = state.selectedClassId === c.id;
+        const sampleVan = state.vans.find(v => v.classId === c.id && v.photo);
+        return `<button type="button" data-cid="${c.id}" class="cid-btn p-2 rounded-2xl border text-center transition ${sel ? 'border-sky-500 bg-sky-50 ring-1 ring-sky-500' : 'border-slate-200 bg-white'}">
+          ${sampleVan ? `<img src="${sampleVan.photo}" class="w-full h-10 object-cover rounded-lg mb-1" alt="van" />` : ''}
+          <div class="font-bold text-xs text-slate-900">${t.vans[idx]}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${(c.baseFare/1000)}k ₭+</div>
+        </button>`;
+      }).join('');
+      clsEl.querySelectorAll('.cid-btn').forEach(b => b.addEventListener('click', () => { state.selectedClassId = b.dataset.cid; state.offerFare = null; renderCustomer(); }));
+
+      const cands = getCandidates();
+      const { km, min, rec } = calcFare();
+      if (state.offerFare === null) state.offerFare = rec;
+      document.getElementById('etaPickupVal').textContent = cands[0] ? `${cands[0].eta} ${t.min}` : '--';
+      document.getElementById('tripDistanceVal').textContent = `${km.toFixed(1)} ${t.km}`;
+      document.getElementById('tripDurationVal').textContent = `~${min} ${t.min}`;
+      document.getElementById('recommendedFareText').textContent = `${rec.toLocaleString()} ₭`;
+      document.getElementById('offerFareInput').value = state.offerFare;
+
+      document.getElementById('bookingsBox').classList.toggle('hidden', state.orders.length === 0);
+      const bookingsEl = document.getElementById('userBookingsList');
+      bookingsEl.innerHTML = state.orders.slice().reverse().map(o => {
+        const van = state.vans.find(v => v.id === o.assignedVanId);
+        const chatCount = (state.chats[o.id] || []).length;
+        let etaHtml = '';
+        if (van) {
+          const info = getVanEtaToPoint(van, o.pickupLat || state.pickup.lat, o.pickupLng || state.pickup.lng);
+          etaHtml = `
+            <div class="mt-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-semibold text-sky-800 flex items-center justify-between gap-2">
+              <span>${van.online ? t.drvOnline : t.drvOffline} • ${van.driver} (${van.plate})</span>
+              <span>${van.online ? t.arriveIn(info.min, info.km) : ''}</span>
+            </div>`;
+        }
+        return `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${van && van.driverPhoto ? `<img src="${van.driverPhoto}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200" alt="driver" />` : ''}
+              <div class="min-w-0">
+                <div class="font-bold">${o.id} • ${o.assignedVanId ? `<span class="text-emerald-700">${t.assignedBadge} (${o.assignedVanId})</span>` : `<span class="text-amber-600">${t.waitingBadge}</span>`}</div>
+                <div class="text-slate-500 truncate">${o.pickup} → ${o.dropoff}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="font-bold text-slate-900">${o.fare.toLocaleString()} ₭</div>
+              <button type="button" data-chat-order="${o.id}" class="open-chat-btn px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold flex items-center gap-1">
+                <span>${t.chatBtn}</span>
+                ${chatCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-white/25 text-[10px]">${chatCount}</span>` : ''}
+              </button>
+            </div>
+          </div>
+          ${etaHtml}
+        </div>`;
+      }).join('');
+
+      bookingsEl.querySelectorAll('.open-chat-btn').forEach(btn => {
+        btn.addEventListener('click', () => openChatModal(btn.dataset.chatOrder));
+      });
+
+      updatePendingBadges();
+      syncUserMap();
+    }
+
+    function renderPortal() {
+      const t = I18N[state.lang];
+      const a = t.adm;
+
+      document.getElementById('lblAdminLoginTitle').textContent = a.loginTitle;
+      document.getElementById('btnAdminLoginSubmit').textContent = a.loginBtn;
+      document.getElementById('lblDriverPortalTitle').textContent = a.drvTitle;
+      document.getElementById('lblDriverJobsHeading').textContent = a.drvJobs;
+      document.getElementById('driverLogoutBtn').textContent = a.logout;
+      document.getElementById('lblDriverShareGps').textContent = a.drvShareGps;
+
+      document.getElementById('adminLoginCard').classList.toggle('hidden', state.authRole !== null);
+      document.getElementById('driverPortal').classList.toggle('hidden', state.authRole !== 'driver');
+      document.getElementById('adminDashboard').classList.toggle('hidden', state.authRole !== 'admin');
+      updatePendingBadges();
+
+      // Driver-Only View (NO ACCESS TO ADMIN BACKEND!)
+      if (state.authRole === 'driver' && state.currentUser) {
+        const myVanId = state.currentUser.vanId || 'LPQ-01';
+        const myVan = state.vans.find(v => v.id === myVanId) || state.vans[0];
+        document.getElementById('driverWelcomeSub').textContent = `${state.currentUser.name} (${myVanId})`;
+
+        const isOnline = myVan ? myVan.online : true;
+        document.getElementById('driverOnlineDot').className = `w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}`;
+        document.getElementById('driverOnlineStatusText').textContent = isOnline ? a.drvOnlineTxt : a.drvOfflineTxt;
+        document.getElementById('driverOnlineStatusText').className = `font-semibold ${isOnline ? 'text-emerald-300' : 'text-slate-400'}`;
+        const toggleBtn = document.getElementById('driverToggleOnlineBtn');
+        toggleBtn.textContent = isOnline ? a.drvGoOnline : a.drvGoOffline;
+        toggleBtn.className = `px-3 py-1.5 rounded-lg text-white text-xs font-bold transition ${isOnline ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-600 hover:bg-slate-500'}`;
+
+        const jobsEl = document.getElementById('driverJobsList');
+        jobsEl.innerHTML = state.orders.slice().reverse().map(o => {
+          const isMine = o.assignedVanId === myVanId;
+          const unclaimed = !o.assignedVanId;
+          const chatCount = (state.chats[o.id] || []).length;
+          const etaInfo = myVan ? getVanEtaToPoint(myVan, o.pickupLat || state.pickup.lat, o.pickupLng || state.pickup.lng) : null;
+          return `
+            <div class="p-3.5 rounded-2xl border ${isMine ? 'border-emerald-300 bg-emerald-50/50' : unclaimed ? 'border-sky-300 bg-sky-50/50' : 'border-slate-200 bg-slate-50 opacity-60'} flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="font-bold text-sm">${o.id} • ${o.fare.toLocaleString()} ₭</div>
+                <div class="text-xs text-slate-700">${o.pickup} → ${o.dropoff}</div>
+                <div class="text-[11px] text-slate-500">${o.phone || '-'} • ${o.createdAt} ${etaInfo ? `• ~${etaInfo.min} ${t.min} (${etaInfo.km} ${t.km})` : ''}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-chat-order="${o.id}" class="drv-chat-btn px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">
+                  ${t.chatBtn} ${chatCount > 0 ? `(${chatCount})` : ''}
+                </button>
+                ${unclaimed ? `
+                  <button type="button" data-drv-accept="${o.id}" class="drv-accept-btn px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+                    ${a.drvAccept}
+                  </button>
+                ` : `<span class="px-2.5 py-1 rounded-full text-xs font-bold ${isMine ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${o.assignedVanId}</span>`}
+              </div>
+            </div>`;
+        }).join('');
+
+        jobsEl.querySelectorAll('.drv-chat-btn').forEach(btn => {
+          btn.addEventListener('click', () => openChatModal(btn.dataset.chatOrder));
+        });
+        jobsEl.querySelectorAll('.drv-accept-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ord = state.orders.find(x => x.id === btn.dataset.drvAccept);
+            if (ord) {
+              ord.assignedVanId = myVanId;
+              if (myVan) { myVan.online = true; myVan.status = 'busy'; }
+              showToast(`${ord.id} ✓`);
+              renderAll();
+            }
+          });
+        });
+        return;
+      }
+
+      if (state.authRole !== 'admin') return;
+
+      // Admin Dashboard labels
+      document.getElementById('lblTestSound').textContent = a.testSound;
+      document.getElementById('lblSimOrder').textContent = a.simOrder;
+      document.getElementById('lblLogout').textContent = a.logout;
+      document.getElementById('tabLblOrders').textContent = a.tabOrders;
+      document.getElementById('tabLblFleet').textContent = a.tabFleet;
+      document.getElementById('tabLblSpots').textContent = a.tabSpots;
+      document.getElementById('tabLblMembers').textContent = a.tabMembers;
+      document.getElementById('lblOrdersHeading').textContent = a.ordersHeading;
+      document.getElementById('lblAdminMapTitle').textContent = a.mapTitle;
+      document.getElementById('lblAddVanTitle').textContent = a.addVanTitle;
+      document.getElementById('lblUploadDriverPhoto').textContent = a.upDriver;
+      document.getElementById('lblUploadVanPhoto').textContent = a.upVan;
+      document.getElementById('btnSaveVan').textContent = a.saveVan;
+      document.getElementById('newVanPlate').placeholder = a.platePh;
+      document.getElementById('newVanDriver').placeholder = a.driverPh;
+      document.getElementById('lblAddSpotTitle').textContent = a.addSpotTitle;
+      document.getElementById('lblUploadSpotPhoto').textContent = a.upSpot;
+      document.getElementById('btnSaveSpot').textContent = a.saveSpot;
+      document.getElementById('lblSpotsListTitle').textContent = a.spotsList;
+      document.getElementById('newSpotName').placeholder = a.spotPh;
+      document.getElementById('lblAddMemberTitle').textContent = a.addMemberTitle;
+      document.getElementById('btnSaveMember').textContent = a.saveMember;
+      document.getElementById('lblMembersListTitle').textContent = a.membersList;
+      document.getElementById('newMemberName').placeholder = a.memberPh;
+
+      document.getElementById('newMemberVanId').innerHTML =
+        `<option value="">-- Van ID --</option>` +
+        state.vans.map(v => `<option value="${v.id}">${v.id} (${v.driver})</option>`).join('');
+
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.atab === state.adminTab;
+        btn.className = active
+          ? 'admin-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm'
+          : 'admin-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
+      });
+      document.getElementById('adminTabOrders').classList.toggle('hidden', state.adminTab !== 'orders');
+      document.getElementById('adminTabFleet').classList.toggle('hidden', state.adminTab !== 'fleet');
+      document.getElementById('adminTabSpots').classList.toggle('hidden', state.adminTab !== 'spots');
+      document.getElementById('adminTabMembers').classList.toggle('hidden', state.adminTab !== 'members');
+
+      const availVans = state.vans.filter(v => v.status === 'available');
+      const ordersEl = document.getElementById('adminOrdersList');
+      ordersEl.innerHTML = state.orders.slice().reverse().map(o => {
+        const claimed = Boolean(o.assignedVanId);
+        const chatCount = (state.chats[o.id] || []).length;
+        return `
+          <div class="p-3.5 rounded-2xl border ${claimed ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/60'} flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-slate-900">${o.id}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${claimed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-600 text-white animate-pulse'}">
+                  ${claimed ? `${a.claimed} (${o.assignedVanId})` : a.unclaimed}
+                </span>
+              </div>
+              <div class="text-xs text-slate-700">${o.pickup} → ${o.dropoff}</div>
+              <div class="text-[11px] text-slate-500">${o.phone || '-'} • ${o.createdAt} • <b class="text-slate-900">${o.fare.toLocaleString()} ₭</b></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-chat-order="${o.id}" class="adm-chat-btn px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">
+                ${t.chatBtn} ${chatCount > 0 ? `(${chatCount})` : ''}
+              </button>
+              <a href="${getWhatsAppOrderUrl(o)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                ${a.waBtn}
+              </a>
+              ${!claimed ? `
+                <select id="assignSel_${o.id}" class="text-xs rounded-xl border border-slate-300 px-2.5 py-2 bg-white">
+                  ${availVans.map(v => `<option value="${v.id}">${v.id} (${v.driver})</option>`).join('')}
+                </select>
+                <button type="button" data-assign-order="${o.id}" class="assign-order-btn px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+                  ${a.assignBtn}
+                </button>
+              ` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      ordersEl.querySelectorAll('.adm-chat-btn').forEach(btn => {
+        btn.addEventListener('click', () => openChatModal(btn.dataset.chatOrder));
+      });
+      ordersEl.querySelectorAll('.assign-order-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const order = state.orders.find(x => x.id === btn.dataset.assignOrder);
+          const sel = document.getElementById(`assignSel_${order.id}`);
+          if (order && sel && sel.value) {
+            order.assignedVanId = sel.value;
+            const van = state.vans.find(v => v.id === sel.value);
+            if (van) { van.status = 'busy'; van.online = true; }
+            showToast(`${order.id} → ${sel.value}`);
+            renderAll();
+          }
+        });
+      });
+
+      document.getElementById('adminFleetCards').innerHTML = state.vans.map(v => `
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          ${v.photo ? `<img src="${v.photo}" class="w-full h-28 object-cover" alt="${v.id}" />` : `<div class="w-full h-16 bg-slate-100 flex items-center justify-center text-xs text-slate-400">${a.noPhoto}</div>`}
+          <div class="p-3 text-xs flex justify-between items-center gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${v.driverPhoto ? `<img src="${v.driverPhoto}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" alt="${v.driver}" />` : `<div class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-bold flex items-center justify-center shrink-0">${v.driver[0] || 'D'}</div>`}
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 truncate">${v.id} • ${v.plate}</div>
+                <div class="text-slate-500 truncate">${v.driver} • ${v.online ? t.drvOnline : t.drvOffline}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full font-semibold shrink-0 ${v.status==='available'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${v.status}</span>
+          </div>
+        </div>`).join('');
+
+      state.vans.forEach(v => {
+        if (!aVanMarkers[v.id]) aVanMarkers[v.id] = L.marker([v.lat, v.lng], { icon: vanIcon(v, v.id) }).addTo(adminMap);
+        else { aVanMarkers[v.id].setLatLng([v.lat, v.lng]); aVanMarkers[v.id].setIcon(vanIcon(v, v.id)); }
+      });
+
+      document.getElementById('adminSpotsList').innerHTML = state.spots.map(s => `
+        <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+          ${s.photo ? `<img src="${s.photo}" class="w-full h-28 object-cover" alt="${s.name}" />` : `<div class="w-full h-16 bg-sky-50 flex items-center justify-center text-xs text-sky-600">${a.noPhoto}</div>`}
+          <div class="p-2.5 text-xs">
+            <div class="font-bold text-slate-900">${s.name}</div>
+            <div class="text-slate-500 font-mono text-[10px]">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</div>
+          </div>
+        </div>`).join('');
+
+      const memEl = document.getElementById('adminMembersList');
+      memEl.innerHTML = state.members.map(m => {
+        const isConfirming = state.confirmDeleteMemberId === m.id;
+        return `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs flex flex-wrap justify-between items-center gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900">${m.name} ${m.vanId ? `<span class="text-sky-700">(${m.vanId})</span>` : ''}</div>
+            <div class="text-slate-500 font-mono truncate">User: ${m.username} | Pass: ${m.password} | Tel: ${m.phone}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 font-semibold">${m.role}</span>
+            <button type="button" data-del-member="${m.id}" class="del-member-btn px-2.5 py-1 rounded-lg font-semibold transition ${isConfirming ? 'bg-rose-600 text-white' : 'bg-rose-50 hover:bg-rose-100 text-rose-700'}">
+              ${isConfirming ? a.confirmDel : a.delBtn}
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+
+      memEl.querySelectorAll('.del-member-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mid = btn.dataset.delMember;
+          if (state.confirmDeleteMemberId === mid) {
+            state.members = state.members.filter(x => x.id !== mid);
+            state.confirmDeleteMemberId = null;
+            showToast('Deleted member', 'info');
+            renderPortal();
+          } else {
+            state.confirmDeleteMemberId = mid;
+            renderPortal();
+          }
+        });
+      });
+    }
+
+    function readImageAsDataURL(fileInput, callback) {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return callback('');
+      const reader = new FileReader();
+      reader.onload = (e) => callback(e.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    function bindPreview(inputId, imgId) {
+      document.getElementById(inputId).addEventListener('change', (e) => {
+        readImageAsDataURL(e.target, (url) => {
+          const img = document.getElementById(imgId);
+          if (url) { img.src = url; img.classList.remove('hidden'); }
+          else { img.classList.add('hidden'); }
+        });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMaps();
+      renderAll();
+      fetchRealRoadRoute();
+      if (window.lucide) lucide.createIcons();
+
+      bindPreview('newDriverPhotoInput', 'previewDriverPhoto');
+      bindPreview('newVanPhotoInput', 'previewVanPhoto');
+      bindPreview('newSpotPhotoInput', 'previewSpotPhoto');
+
+      document.getElementById('cfgWhatsappInput').value = state.alertCfg.whatsapp;
+
+      setInterval(() => {
+        state.vans.forEach(v => {
+          if (!v.online) return;
+          const c = ROAD_CORRIDORS[v.corridor || 0];
+          v.t += 0.02 * v.dir;
+          if (v.t >= 1) { v.t = 1; v.dir = -1; }
+          if (v.t <= 0) { v.t = 0; v.dir = 1; }
+          v.lat = c.aLat + (c.bLat - c.aLat) * v.t;
+          v.lng = c.aLng + (c.bLng - c.aLng) * v.t;
+        });
+        if (!state.showPortal) renderCustomer();
+        else if (state.authRole === 'admin' && state.adminTab === 'fleet') {
+          state.vans.forEach(v => { if (aVanMarkers[v.id]) aVanMarkers[v.id].setLatLng([v.lat, v.lng]); });
+        }
+        if (!document.getElementById('chatModal').classList.contains('hidden')) {
+          renderChatModal();
+        }
+      }, 2500);
+
+      document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.lang = btn.dataset.lang;
+        renderAll();
+      }));
+
+      document.querySelectorAll('.map-layer-btn').forEach(btn => btn.addEventListener('click', () => { setMapTileLayer(btn.dataset.layer); syncUserMap(); }));
+
+      document.getElementById('myGpsBtn').addEventListener('click', () => {
+        if (!navigator.geolocation) return showToast('GPS unavailable', 'error');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => { state.pickup = { lat: pos.coords.latitude, lng: pos.coords.longitude, customName: I18N[state.lang].myLocName }; state.pickupIdx = -1; fetchRealRoadRoute(); },
+          () => showToast('GPS permission denied', 'error'),
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      });
+
+      document.getElementById('toggleAdminBtn').addEventListener('click', () => {
+        state.showPortal = !state.showPortal;
+        document.getElementById('customerView').classList.toggle('hidden', state.showPortal);
+        document.getElementById('adminView').classList.toggle('hidden', !state.showPortal);
+        renderAll();
+        setTimeout(() => {
+          if (state.showPortal && state.authRole === 'admin') adminMap.invalidateSize();
+          else userMap.invalidateSize();
+        }, 80);
+      });
+
+      document.getElementById('pinPickupModeBtn').addEventListener('click', () => { state.pinMode = 'pickup'; renderCustomer(); });
+      document.getElementById('pinDropoffModeBtn').addEventListener('click', () => { state.pinMode = 'dropoff'; renderCustomer(); });
+      document.getElementById('pickupHubSelect').addEventListener('change', (e) => { const idx = parseInt(e.target.value, 10); if (idx >= 0) { state.pickupIdx = idx; state.pickup = { ...HUB_COORDS[idx], customName: null }; fetchRealRoadRoute(); } });
+      document.getElementById('dropoffHubSelect').addEventListener('change', (e) => { const idx = parseInt(e.target.value, 10); if (idx >= 0) { state.dropoffIdx = idx; state.dropoff = { ...HUB_COORDS[idx], customName: null }; fetchRealRoadRoute(); } });
+      document.getElementById('swapPinsBtn').addEventListener('click', () => { const tp = { ...state.pickup }, ti = state.pickupIdx; state.pickup = { ...state.dropoff }; state.pickupIdx = state.dropoffIdx; state.dropoff = tp; state.dropoffIdx = ti; fetchRealRoadRoute(); });
+      document.getElementById('centerMapBtn').addEventListener('click', () => { const r = getActiveRoute(); userMap.fitBounds(L.latLngBounds(r.coords), { padding: [45, 45] }); });
+      document.getElementById('offerMinusBtn').addEventListener('click', () => { state.offerFare = Math.max(50000, (parseInt(document.getElementById('offerFareInput').value, 10) || 150000) - 20000); renderCustomer(); });
+      document.getElementById('offerPlusBtn').addEventListener('click', () => { state.offerFare = (parseInt(document.getElementById('offerFareInput').value, 10) || 150000) + 20000; renderCustomer(); });
+      document.getElementById('offerFareInput').addEventListener('input', (e) => { state.offerFare = parseInt(e.target.value, 10) || 0; });
+
+      document.getElementById('findDriversBtn').addEventListener('click', () => {
+        const t = I18N[state.lang];
+        const offer = parseInt(document.getElementById('offerFareInput').value, 10) || calcFare().rec;
+        const pName = state.pickupIdx >= 0 ? t.hubs[state.pickupIdx] : (state.pickup.customName || t.customPin);
+        const dName = state.dropoffIdx >= 0 ? t.hubs[state.dropoffIdx] : (state.dropoff.customName || t.customPin);
+        const newOrder = {
+          id: 'ORD-' + (1001 + state.orders.length),
+          phone: document.getElementById('passengerPhoneInput').value.trim() || '-',
+          pickup: pName, dropoff: dName,
+          pickupLat: state.pickup.lat, pickupLng: state.pickup.lng,
+          vanClass: state.selectedClassId,
+          fare: offer, assignedVanId: null, createdAt: new Date().toTimeString().slice(0, 5)
+        };
+        state.orders.push(newOrder);
+        state.chats[newOrder.id] = [];
+        notifyNewOrder(newOrder);
+        showToast(t.sentToast);
+        renderAll();
+      });
+
+      document.getElementById('closeChatModalBtn').addEventListener('click', () => {
+        document.getElementById('chatModal').classList.add('hidden');
+        state.activeChatOrderId = null;
+      });
+      document.getElementById('chatSendForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chatMessageInput');
+        sendChatMessage(inp.value);
+        inp.value = '';
+      });
+
+      document.getElementById('fillDemoAdminBtn').addEventListener('click', () => { document.getElementById('adminEmailInput').value = 'admin@vanflow.la'; document.getElementById('adminPasswordInput').value = 'admin1234'; });
+      document.getElementById('fillDemoDriverBtn').addEventListener('click', () => { document.getElementById('adminEmailInput').value = 'driver1'; document.getElementById('adminPasswordInput').value = '1234'; });
+
+      document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('adminEmailInput').value.trim();
+        const p = document.getElementById('adminPasswordInput').value.trim();
+        const err = document.getElementById('adminLoginError');
+
+        if (u === 'admin@vanflow.la' && p === 'admin1234') {
+          state.authRole = 'admin';
+          state.currentUser = { name: 'Admin' };
+          err.classList.add('hidden');
+          try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e2) {}
+          renderPortal();
+          setTimeout(() => adminMap.invalidateSize(), 100);
+          return;
+        }
+
+        const member = state.members.find(m => m.username === u && m.password === p);
+        if (member) {
+          state.authRole = 'driver';
+          state.currentUser = member;
+          const myVan = state.vans.find(v => v.id === (member.vanId || 'LPQ-01'));
+          if (myVan) myVan.online = true;
+          err.classList.add('hidden');
+          renderAll();
+          return;
+        }
+
+        err.textContent = 'Invalid username or password';
+        err.classList.remove('hidden');
+      });
+
+      document.getElementById('driverToggleOnlineBtn').addEventListener('click', () => {
+        if (!state.currentUser) return;
+        const myVan = state.vans.find(v => v.id === (state.currentUser.vanId || 'LPQ-01'));
+        if (myVan) {
+          myVan.online = !myVan.online;
+          renderAll();
+        }
+      });
+
+      document.getElementById('driverShareGpsBtn').addEventListener('click', () => {
+        if (!navigator.geolocation || !state.currentUser) return showToast('GPS unavailable', 'error');
+        const myVan = state.vans.find(v => v.id === (state.currentUser.vanId || 'LPQ-01'));
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (myVan) {
+              myVan.lat = pos.coords.latitude;
+              myVan.lng = pos.coords.longitude;
+              myVan.online = true;
+              showToast('GPS Updated ✓');
+              renderAll();
+            }
+          },
+          () => showToast('GPS permission denied', 'error'),
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      });
+
+      document.getElementById('adminLogoutBtn').addEventListener('click', () => { state.authRole = null; state.currentUser = null; renderPortal(); });
+      document.getElementById('driverLogoutBtn').addEventListener('click', () => { state.authRole = null; state.currentUser = null; renderPortal(); });
+
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.adminTab = btn.dataset.atab;
+          state.confirmDeleteMemberId = null;
+          renderPortal();
+          if (state.adminTab === 'fleet') setTimeout(() => adminMap.invalidateSize(), 80);
+        });
+      });
+
+      document.getElementById('enableSoundBtn').addEventListener('click', () => { playAlertChime(); showToast('🔔 OK', 'info'); });
+      document.getElementById('simulateOrderBtn').addEventListener('click', () => {
+        const sim = {
+          id: 'ORD-' + (1001 + state.orders.length),
+          phone: '020-7711-2233',
+          pickup: I18N[state.lang].hubs[1], dropoff: I18N[state.lang].hubs[0],
+          pickupLat: HUB_COORDS[1].lat, pickupLng: HUB_COORDS[1].lng,
+          vanClass: 'vip', fare: 350000, assignedVanId: null, createdAt: new Date().toTimeString().slice(0, 5)
+        };
+        state.orders.push(sim);
+        state.chats[sim.id] = [];
+        notifyNewOrder(sim);
+        renderAll();
+      });
+
+      document.getElementById('btnSaveAlertCfg').addEventListener('click', () => {
+        state.alertCfg.whatsapp = document.getElementById('cfgWhatsappInput').value.trim();
+        state.alertCfg.tgToken = document.getElementById('cfgTgTokenInput').value.trim();
+        state.alertCfg.tgChatId = document.getElementById('cfgTgChatInput').value.trim();
+        showToast('Saved alert settings!');
+      });
+
+      document.getElementById('addVanForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        readImageAsDataURL(document.getElementById('newDriverPhotoInput'), (driverPhotoUrl) => {
+          readImageAsDataURL(document.getElementById('newVanPhotoInput'), (vanPhotoUrl) => {
+            state.vans.push({
+              id: document.getElementById('newVanId').value.trim(),
+              plate: document.getElementById('newVanPlate').value.trim(),
+              driver: document.getElementById('newVanDriver').value.trim(),
+              classId: document.getElementById('newVanClass').value,
+              status: 'available',
+              online: true,
+              driverPhoto: driverPhotoUrl,
+              photo: vanPhotoUrl,
+              corridor: 0, t: 0.5, dir: 1, lat: 19.895, lng: 102.148
+            });
+            e.target.reset();
+            document.getElementById('previewDriverPhoto').classList.add('hidden');
+            document.getElementById('previewVanPhoto').classList.add('hidden');
+            showToast('Saved!');
+            renderAll();
+          });
+        });
+      });
+
+      document.getElementById('addSpotForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        readImageAsDataURL(document.getElementById('newSpotPhotoInput'), (photoUrl) => {
+          state.spots.push({
+            id: 'S-' + (state.spots.length + 1),
+            name: document.getElementById('newSpotName').value.trim(),
+            lat: parseFloat(document.getElementById('newSpotLat').value) || 19.8921,
+            lng: parseFloat(document.getElementById('newSpotLng').value) || 102.1356,
+            photo: photoUrl
+          });
+          e.target.reset();
+          document.getElementById('previewSpotPhoto').classList.add('hidden');
+          showToast('Saved!');
+          renderAll();
+        });
+      });
+
+      document.getElementById('addMemberForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const roleVal = document.getElementById('newMemberRole').value;
+        const vanChoice = document.getElementById('newMemberVanId').value;
+        state.members.push({
+          id: 'M-' + Date.now().toString().slice(-4),
+          name: document.getElementById('newMemberName').value.trim(),
+          role: roleVal,
+          username: document.getElementById('newMemberUser').value.trim(),
+          password: document.getElementById('newMemberPass').value.trim(),
+          vanId: roleVal === 'driver' ? (vanChoice || (state.vans[0] ? state.vans[0].id : 'LPQ-01')) : '',
+          phone: document.getElementById('newMemberPhone').value.trim()
+        });
+        e.target.reset();
+        showToast('Saved!');
+        renderAll();
+      });
+    });
+  </script>
+</body>
+</html>
