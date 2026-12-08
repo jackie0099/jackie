@@ -1,580 +1,1105 @@
 <!DOCTYPE html>
-<html lang="lo">
+<html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบจองรถตู้เที่ยวหลวงพระบาง | Luang Prabang Van Booking</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Prompt', 'Noto Sans Lao', sans-serif; }
-        
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(4px);
-            display: flex; justify-content: center; align-items: center;
-            z-index: 9999; padding: 20px;
-            opacity: 0; pointer-events: none;
-            transition: opacity 0.2s ease-in-out;
-        }
-        .modal-overlay.active {
-            opacity: 1; pointer-events: auto;
-        }
-        .modal-box {
-            background: #ffffff;
-            padding: 24px;
-            border-radius: 20px;
-            max-width: 360px;
-            width: 100%;
-            text-align: center;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            transform: scale(0.9);
-            transition: transform 0.2s ease-in-out;
-        }
-        .modal-overlay.active .modal-box {
-            transform: scale(1);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VanFlow Laos — ຫຼວງພະບາງ / หลวงพระบาง / Luang Prabang / 琅勃拉邦</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Lao:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', 'Noto Sans Thai', 'Noto Sans Lao', 'Noto Sans SC', sans-serif; }
+    .leaflet-container { font-family: 'Inter', 'Noto Sans Thai', 'Noto Sans Lao', 'Noto Sans SC', sans-serif; z-index: 1; }
+    .van-marker-badge {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+      border: 2px solid #ffffff; font-weight: 700; font-size: 11px; color: #ffffff;
+    }
+    .pin-marker {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; border: 3px solid #ffffff;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.3); color: #ffffff; font-weight: 700; font-size: 12px;
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
 
-    <!-- 🚨 CUSTOM PRODUCTION MODAL ALERT COMPONENT -->
-    <div id="app-modal" class="modal-overlay">
-        <div class="modal-box">
-            <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
-                <span class="text-xl text-red-600">⚠️</span>
-            </div>
-            <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">แจ้งเตือน</h3>
-            <p id="modal-message" class="text-sm text-slate-600 mb-5">ข้อความแจ้งเตือน</p>
-            <button type="button" onclick="closeAppModal()" id="modal-btn" class="w-full bg-[#074259] hover:bg-[#053243] text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] cursor-pointer">
-                ตกลง (OK)
-            </button>
+  <!-- Top Bar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="bus" class="w-5 h-5 text-white"></i>
         </div>
+        <div class="truncate">
+          <div class="font-bold text-base sm:text-lg leading-tight">VanFlow Laos</div>
+          <p id="hdrSubtitle" class="text-[11px] text-slate-400 truncate">หลวงพระบาง • เรียกรถตู้ง่าย ๆ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="bg-slate-800 p-1 rounded-xl flex items-center border border-slate-700 text-[11px] sm:text-xs font-semibold">
+          <button type="button" data-lang="lo" class="lang-btn px-2 sm:px-2.5 py-1 rounded-lg transition text-slate-300 hover:text-white">ລາວ</button>
+          <button type="button" data-lang="th" class="lang-btn px-2 sm:px-2.5 py-1 rounded-lg transition bg-sky-500 text-white">ไทย</button>
+          <button type="button" data-lang="en" class="lang-btn px-2 sm:px-2.5 py-1 rounded-lg transition text-slate-300 hover:text-white">EN</button>
+          <button type="button" data-lang="zh" class="lang-btn px-2 sm:px-2.5 py-1 rounded-lg transition text-slate-300 hover:text-white">中文</button>
+        </div>
+
+        <button id="toggleAdminBtn" type="button" class="relative px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+          <i data-lucide="shield-check" class="w-4 h-4 text-sky-400"></i>
+          <span id="toggleAdminLabel" class="hidden sm:inline">Admin</span>
+          <span id="hdrPendingBadge" class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center animate-bounce">0</span>
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- 🌟 HEADER REBRANDED TO BRAND COLOR #074259 -->
-    <header class="bg-[#074259] text-white shadow-md sticky top-0 z-50">
-        <div class="max-w-md mx-auto px-4 pt-3 pb-4">
-            <div class="flex justify-end gap-1.5 mb-3">
-                <button type="button" onclick="changeLanguage('th')" id="lang-th" class="px-2 py-1 text-xs rounded-lg font-bold bg-[#053243] text-white transition-all shadow-sm cursor-pointer">TH</button>
-                <button type="button" onclick="changeLanguage('lo')" id="lang-lo" class="px-2 py-1 text-xs rounded-lg font-bold bg-[#053243] text-white transition-all cursor-pointer">LAO</button>
-                <button type="button" onclick="changeLanguage('en')" id="lang-en" class="px-2 py-1 text-xs rounded-lg font-bold bg-[#053243] text-white transition-all cursor-pointer">EN</button>
-                <button type="button" onclick="changeLanguage('zh')" id="lang-zh" class="px-2 py-1 text-xs rounded-lg font-bold bg-[#053243] text-white transition-all cursor-pointer">中文</button>
-            </div>
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-            <div class="flex justify-between items-center">
-                <div>
-                    <h1 id="ui-title" class="text-xl font-bold tracking-wide">ສະບາຍດີ ຫຼວງພະບາງ</h1>
-                    <p id="ui-subtitle" class="text-xs text-slate-200">ບໍລິການລົດຕູ້ ນຳທ່ຽວອຸ່ນໃຈ</p>
-                </div>
-                <span id="ui-currency-badge" class="bg-[#053243] px-3 py-1 rounded-full text-xs font-semibold">🇱🇦 ອັດຕາຄ່າບໍລິການກີบ (LAK)</span>
-            </div>
-        </div>
-    </header>
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
 
-    <main class="max-w-md mx-auto px-4 py-6 pb-32">
-        
-        <section class="mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-            <label id="ui-date-label" class="block text-sm font-semibold text-slate-700 mb-2">📅 ເລືອກວันທີຕ້ອງການເດີนທາງ</label>
-            <input type="date" id="booking-date" onchange="checkDateAvailability()" class="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#074259] bg-slate-50 cursor-pointer">
-            <p id="date-status-msg" class="text-xs mt-1.5 hidden"></p>
-        </section>
+    <!-- ==================== CUSTOMER VIEW ==================== -->
+    <section id="customerView" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
 
-        <section class="mb-6">
-            <label id="ui-step1-label" class="block text-sm font-semibold text-slate-700 mb-3">1. ເລືອກຮູບແບບການເດີนທາງຂອງທ່ານ</label>
-            <div class="grid grid-cols-2 gap-3">
-                <button type="button" id="btn-mode-daily" onclick="setBookingMode('daily')" 
-                    class="p-4 rounded-2xl border-2 transition-all duration-200 text-left flex flex-col justify-between h-28 bg-white border-slate-200 hover:border-[#074259] active:scale-95 cursor-pointer">
-                    <span class="text-2xl">📅</span>
-                    <div>
-                        <span id="ui-mode-daily-title" class="block font-bold text-base">ເໝົາໝົດມື້ (7:00-19:00)</span>
-                        <span id="ui-mode-daily-price" class="text-xs text-slate-500">1,300,000 ກີບ/ມື້</span>
-                    </div>
+      <!-- Left: 3-Step Card -->
+      <div class="lg:col-span-5 flex flex-col gap-4 order-2 lg:order-1">
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
+
+          <!-- Step 1: Pickup & Dropoff -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="lblStep1" class="font-bold text-slate-900 text-sm sm:text-base">1. เลือกจุดรับ - จุดส่ง</h2>
+              <div class="flex items-center gap-1.5">
+                <button id="myGpsBtn" type="button" class="text-[11px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1 rounded-full flex items-center gap-1 transition">
+                  <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+                  <span id="lblMyGps">ตำแหน่งฉัน</span>
                 </button>
-                <button type="button" id="btn-mode-fixed" onclick="setBookingMode('fixed')" 
-                    class="p-4 rounded-2xl border-2 transition-all duration-200 text-left flex flex-col justify-between h-28 bg-white border-slate-200 hover:border-[#074259] active:scale-95 cursor-pointer">
-                    <span class="text-2xl">📍</span>
-                    <div>
-                        <span id="ui-mode-fixed-title" class="block font-bold text-base">ຈອງຕາມສະຖານທີ່</span>
-                        <span id="ui-mode-fixed-price" class="text-xs text-slate-500">ເລີ່ມຕົ້ນ 150,000 ກີบ</span>
-                    </div>
-                </button>
-            </div>
-        </section>
-
-        <section class="mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-            <label id="ui-step2-label" class="block text-sm font-semibold text-slate-700 mb-2">2. ຈຳນວນຜູ້ໂດຍສານ (ມີຜົນຕໍ່ການຄິດໄລ່ລາຄາ)</label>
-            <div class="flex items-center justify-between mt-3">
-                <span id="ui-pax-text" class="text-sm text-slate-600">ລະບຸຈຳນວນຄົນ:</span>
-                <div class="flex items-center gap-4">
-                    <button type="button" onclick="updatePax(-1)" class="w-10 h-10 rounded-full bg-slate-100 font-bold text-lg active:bg-slate-200 flex items-center justify-center cursor-pointer">-</button>
-                    <span id="pax-display" class="text-xl font-bold w-8 text-center">1</span>
-                    <button type="button" onclick="updatePax(1)" class="w-10 h-10 rounded-full bg-slate-100 font-bold text-lg active:bg-slate-200 flex items-center justify-center cursor-pointer">+</button>
-                </div>
-            </div>
-        </section>
-
-        <section id="section-daily" class="hidden mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-            <label id="ui-daily-label" class="block text-sm font-semibold text-slate-700 mb-2">3. ຕົວເລືອກເພີ່ມເຕີມສຳລັບເໝົາໝົດມື้</label>
-            <p id="ui-daily-warn" class="text-xs text-amber-600 mb-3">⚠️ ເງື່ອນໄຂ: ຖ້າໄປຕາດກວາງຊີ ແມ່ນຈະບໍ່ໄດ້ໄປຖ້ຳຕິ່ງໃນມື້ດຽວກັນ</p>
-            
-            <div class="space-y-3">
-                <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
-                    <div class="flex flex-col">
-                        <span id="ui-chk-kwangsi" class="font-medium text-sm">ໄປນ້ຳຕົກตาดກວາງຊີ</span>
-                    </div>
-                    <input type="checkbox" id="chk-daily-kwangsi" onchange="handleDailyConflict('kwangsi')" class="w-5 h-5 accent-[#074259]">
-                </label>
-                <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
-                    <div class="flex flex-col">
-                        <span id="ui-chk-ting" class="font-medium text-sm">ໄປຖ້ຳຕິ່ງ</span>
-                    </div>
-                    <input type="checkbox" id="chk-daily-ting" onchange="handleDailyConflict('ting')" class="w-5 h-5 accent-[#074259]">
-                </label>
+                <button id="swapPinsBtn" type="button" class="text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 w-7 h-7 rounded-full flex items-center justify-center transition">⇅</button>
+              </div>
             </div>
 
-            <div class="mt-4 pt-4 border-t border-slate-100">
-                <label id="ui-ot-title" class="block text-sm font-medium text-slate-700 mb-1">ຈຳນວນຊົ່ວໂມງທີ່ເກີນເວລາ (ຫຼັງ 19:00)</label>
-                <div class="flex items-center justify-between">
-                    <span id="ui-ot-desc" class="text-xs text-slate-500">ຄິດຊົ່ວໂມງລະ 200,000 ກີບ</span>
-                    <select id="select-overtime" onchange="calculatePrice()" class="p-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:border-[#074259]"></select>
-                </div>
+            <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-200/80 space-y-1.5">
+              <div class="flex justify-between items-center px-1">
+                <span id="lblPickup" class="text-xs font-bold text-emerald-700">● จุดรับ</span>
+                <button id="pinPickupModeBtn" type="button" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white transition">ปักหมุดบนแผนที่</button>
+              </div>
+              <select id="pickupHubSelect" class="w-full text-sm font-medium rounded-xl border border-slate-200 px-3 py-2 bg-white"></select>
             </div>
-        </section>
 
-        <section id="section-fixed" class="hidden mb-6">
-            <label id="ui-fixed-label" class="block text-sm font-semibold text-slate-700 mb-3">3. ເລືອກສະຖານທີ່ທ່ອງທ່ຽວ / ຈຸດຮັບສົ່ງ</label>
-            <div id="fixed-routes-list" class="space-y-2.5"></div>
-        </section>
-
-        <section class="mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-            <label id="ui-step4-label" class="block text-sm font-semibold text-slate-700 mb-3">4. ຂໍ້ມູນຕິດຕໍ່ຜູ້ຈອງ</label>
-            <div class="space-y-3">
-                <input type="text" id="cust-name" class="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#074259]" required>
-                <input type="tel" id="cust-phone" class="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#074259]" required>
+            <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-200/80 space-y-1.5">
+              <div class="flex justify-between items-center px-1">
+                <span id="lblDropoff" class="text-xs font-bold text-rose-700">● จุดส่ง</span>
+                <button id="pinDropoffModeBtn" type="button" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 transition">ปักหมุดบนแผนที่</button>
+              </div>
+              <select id="dropoffHubSelect" class="w-full text-sm font-medium rounded-xl border border-slate-200 px-3 py-2 bg-white"></select>
             </div>
-        </section>
+          </div>
 
-        <hr class="my-8 border-slate-200">
-        <section class="bg-slate-800 text-white p-4 rounded-2xl shadow-md">
-            <div class="flex justify-between items-center mb-3">
-                <h3 id="ui-admin-title" class="text-sm font-bold text-[#074259] bg-white px-2 py-0.5 rounded-lg">⚙️ แผงควบคุมเจ้าของรถ (Admin)</h3>
-                <button type="button" id="btn-admin-login" onclick="toggleAdminPanel()" class="text-xs bg-slate-700 px-3 py-1 rounded-lg hover:bg-slate-600">เข้าสู่ระบบ</button>
-            </div>
-            
-            <div id="admin-controls" class="hidden space-y-3 pt-2 border-t border-slate-700">
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">เลือกวันที่ต้องการ "ล็อก/ปลดล็อก" รถว่าง:</label>
-                    <input type="date" id="admin-date-picker" class="w-full p-2 rounded-xl text-slate-900 bg-white text-sm">
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="setDayStatus(false)" class="bg-red-600 hover:bg-red-700 p-2.5 rounded-xl font-bold text-xs">🔒 ล็อก (ไม่ว่าง/จองแล้ว)</button>
-                    <button type="button" onclick="setDayStatus(true)" class="bg-emerald-600 hover:bg-emerald-700 p-2.5 rounded-xl font-bold text-xs">🔓 ปลดล็อก (ว่าง)</button>
-                </div>
-                <div class="text-[11px] text-slate-400 bg-slate-900 p-2 rounded-lg">
-                    <strong>รายการวันที่ถูกล็อกไว้:</strong>
-                    <div id="locked-dates-list" class="mt-1 flex flex-wrap gap-1">ไม่มีวันที่ถูกบล็อก</div>
-                </div>
-            </div>
-        </section>
+          <!-- Tourist Spots Quick Cards -->
+          <div id="customerSpotsSection" class="hidden space-y-2 pt-1">
+            <p id="lblPopularSpots" class="text-xs font-bold text-slate-500">สถานที่ท่องเที่ยวยอดนิยม (แตะเพื่อเลือกเป็นจุดส่ง)</p>
+            <div id="customerSpotsList" class="flex gap-2 overflow-x-auto pb-1"></div>
+          </div>
 
-    </main>
-
-    <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-50">
-        <div class="max-w-md mx-auto px-4 py-4 flex items-center justify-between gap-4">
-            <div class="flex-1">
-                <span id="ui-total-text" class="text-xs text-slate-500 block">ລາຄາລວມທັງໝົດ</span>
-                <span id="total-price-display" class="text-2xl font-bold text-[#074259]">0</span>
-                <span id="ui-currency-label" class="text-xs font-semibold text-slate-500">ກີບ (LAK)</span>
+          <!-- Step 2: Van Type & Time -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <h2 id="lblStep2" class="font-bold text-slate-900 text-sm sm:text-base">2. เลือกรถตู้</h2>
+              <select id="userTimeSelect" class="text-xs rounded-full border border-slate-200 px-3 py-1 bg-slate-50 font-semibold text-slate-700">
+                <option value="now" id="optNow">รับทันที</option>
+                <option value="09:00">09:00</option>
+                <option value="12:00">12:00</option>
+                <option value="15:00">15:00</option>
+                <option value="18:00">18:00</option>
+              </select>
             </div>
-            <button type="button" onclick="submitBookingToWhatsApp()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-center py-3.5 px-4 rounded-2xl font-bold text-base transition-all duration-150 shadow-md flex items-center justify-center gap-2 cursor-pointer">
-                <span id="ui-submit-btn">💬 ຈອງຜ່ານ WhatsApp</span>
+            <div id="vanClassList" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Step 3: Real Road Distance, Offer Price & Send to Admin -->
+          <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-3">
+            <div class="grid grid-cols-3 gap-2 text-center text-xs bg-slate-800/90 rounded-xl p-2.5">
+              <div>
+                <p id="lblEta" class="text-slate-400">รถถึงใน</p>
+                <p id="etaPickupVal" class="font-bold text-sm text-sky-400 mt-0.5">--</p>
+              </div>
+              <div class="border-x border-slate-700">
+                <p id="lblDist" class="text-slate-400">ระยะทางถนนจริง</p>
+                <p id="tripDistanceVal" class="font-bold text-sm mt-0.5">--</p>
+                <p id="tripDurationVal" class="text-[10px] text-slate-400">--</p>
+              </div>
+              <div>
+                <p id="lblRec" class="text-slate-400">ราคาแนะนำ</p>
+                <p id="recommendedFareText" class="font-bold text-sm text-emerald-400 mt-0.5">0 ₭</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="offerMinusBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold transition">-20k</button>
+              <div class="relative flex-1">
+                <input id="offerFareInput" type="number" step="10000" min="50000" class="w-full text-center font-bold text-lg text-sky-400 bg-slate-950 border border-slate-700 rounded-xl py-1.5 pr-6" />
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-bold">₭</span>
+              </div>
+              <button id="offerPlusBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold transition">+20k</button>
+            </div>
+
+            <input id="passengerPhoneInput" type="tel" placeholder="เบอร์โทร / WhatsApp / WeChat" class="w-full text-sm rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-white placeholder-slate-400" />
+
+            <button id="findDriversBtn" type="button" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-white font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-lg shadow-sky-500/20">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span id="lblFindBtn">ส่งคำขอเรียกรถ (ผ่านแอดมิน)</span>
             </button>
+          </div>
         </div>
-    </footer>
 
-    <script>
-        const WHATSAPP_NUMBER = "8562055555555"; 
-        const ADMIN_PASSWORD = "1234"; 
+        <!-- Customer Bookings Status -->
+        <div id="bookingsBox" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2">
+          <h3 id="lblMyBookings" class="font-bold text-xs text-slate-500 uppercase">สถานะคำขอของคุณ</h3>
+          <div id="userBookingsList" class="space-y-2"></div>
+        </div>
+      </div>
 
-        const DATA_ROUTES = [
-            { id: 'city', basePrice: 700000, tiered: false, names: { th: '📍 เที่ยวในเมืองหลวงพระบาง', lo: '📍 ທ່ຽວໃນເມືອງຫຼວງພະບາງ', en: '📍 City Tour Luang Prabang', zh: '📍 琅勃拉邦市内游' }, descs: { th: 'วัดเชียงทอง, พระราชวัง, พูสี', lo: 'ວັດຊຽງທອງ, ພະຣາຊະວັງ, ພູສີ', en: 'Wat Xieng Thong, Royal Palace, Mount Phousi', zh: '香通寺、皇宫博物馆、普西山' } },
-            { id: 'tadsae', basePrice: 1000000, tiered: true, tierThreshold: 10, tierPrice: 1000000, names: { th: '🌊 น้ำตกตาดแส้', lo: '🌊 ນ້ຳຕົກຕາດແສ້', en: '🌊 Tad Sae Waterfall', zh: '🌊 白雪瀑布' }, descs: { th: 'ราคาตามจำนวนคน (10-12 คนปรับราคา)', lo: 'ລາຄาຕາມຈຳນວນຄົນ (10-12 ຄົນປັບລາຄາ)', en: 'Price based on pax tier', zh: '价格依人数调整' } },
-            { id: 'tingcave', basePrice: 1000000, tiered: true, tierThreshold: 10, tierPrice: 1000000, names: { th: '⛰️ ถ้ำติ่ง', lo: '⛰️ ຖ້ຳຕິ່ງ', en: '⛰️ Pak Ou Caves', zh: '⛰️ 巴乌溶洞' }, descs: { th: 'ราคาตามจำนวนคน (10-12 คนปรับราคา)', lo: 'ລາຄาตามຈຳນວນຄົນ (10-12 ຄົນປັບລາຄา)', en: 'Price based on pax tier', zh: '价格依人数调整' } },
-            { id: 'kwangsi', basePrice: 1000000, tiered: true, tierThreshold: 10, tierPrice: 1000000, names: { th: '🍀 น้ำตกตาดกวางซี', lo: '🍀 ຕາດກວາງຊີ', en: '🍀 Kuang Si Waterfall', zh: '🍀 关西瀑布' }, descs: { th: 'แลนด์มาร์กยอดฮิต หลวงพระบาง', lo: 'ແລນມາກຍອດຮິດ ຫຼວງພະບາງ', en: 'Must-visit landmark', zh: '琅勃拉邦必去地标' } },
-            { id: 'tadhoikhua', basePrice: 800000, tiered: false, names: { th: '🧗 น้ำตกตาดร้อยครัว', lo: '🧗 ຕາດຮ້ອຍຄົວ', en: '🧗 Tad Hoi Khua Waterfall', zh: '🧗 百跨瀑布' }, descs: { th: 'ไม่รวมค่าธรรมเนียมบัตรข้ามฟาก', lo: 'ບໍ່ລວມຄ່າຂ້າມບັກນອກ', en: 'Excludes ferry fee', zh: '不含渡轮过江费' } },
-            { id: 'nongkhiaw_round', basePrice: 3500000, tiered: false, names: { th: '🚖 หนองเขียว - เมืองงอย (ไป-กลับ)', lo: '🚖 ໜອງຂຽວ ເມືອງງອຍ ໄປກັບ', en: '🚖 Nong Khiaw (Round Trip)', zh: '🚖 农巧 - 孟威 (往返)' }, descs: { th: 'ทริปเส้นทางธรรมชาติสายเหนือ', lo: 'ທຣິບເສັ້ນທາງທຳມະຊາດສายເໜືອ', en: 'Northern nature eco-route', zh: '北部原生态风景线' } },
-            { id: 'nongkhiaw_drop', basePrice: 2500000, tiered: false, names: { th: '🚩 หนองเขียว - เมืองงอย (ส่งขาเดียว)', lo: '🚩 ໜອງຂຽວ ເມືອງງອຍ ສົ່ງປ່ອຍ', en: '🚩 Nong Khiaw (One Way)', zh: '🚩 农巧 - 孟威 (单程送达)' }, descs: { th: 'ไปส่งที่ท่าเรือหรือที่พัก', lo: 'ໄປສົ່ງປ່ອຍຢູ່ທ່າເຮືອ ຫຼື ທີ່ພັກ', en: 'Drop-off at destination', zh: '送达码头或指定酒店' } },
-            { id: 'train_station', basePrice: 300000, tiered: false, maxPax: 6, names: { th: '🚄 รับ-ส่ง สถานีรถไฟความเร็วสูง', lo: '🚄 ຮັບສົ່ງສະຖານີລົດໄຟ', en: '🚄 Railway Station Transfer', zh: '🚄 高铁站接送' }, descs: { th: 'จำกัดไม่เกิน 6 คน', lo: 'ຈຳກັດບໍ່ເກີນ 6 ຄົນ', en: 'Max 6 passengers', zh: '限 6 人以内的团体' } },
-            { id: 'airport_pickup', basePrice: 200000, tiered: false, names: { th: '✈️ รับจากสนามบินหลวงพระบาง', lo: '✈️ ຮັບຈາກສະໜາມບິນ', en: '✈️ Airport Pickup', zh: '✈️ 机场接机' }, descs: { th: 'คนขับชูป้ายชื่อรอที่ประตูขาเข้า', lo: 'ຄົນຂັບຊູປ້າຍຊື່ລໍຖ້າ', en: 'Driver holding sign at arrival gate', zh: '司机持名牌在到达口迎接' } },
-            { id: 'airport_drop', basePrice: 200000, tiered: false, names: { th: '✈️ ส่งที่สนามบินหลวงพระบาง', lo: '✈️ ສົ່ງທີ່ສະໜາມບິນ', en: '✈️ Airport Drop-off', zh: '✈️ 机场送机' }, descs: { th: 'ส่งตรงเวลา เช็คอินราบรื่น', lo: 'ສົ່ງຕົງເວລາ ເເຊັກອິນລາບລື່ນ', en: 'Punctual drop-off service', zh: '准时送达、值机无忧' } }
-        ];
+      <!-- Right: Map with Main Route vs Secondary Route -->
+      <div class="lg:col-span-7 order-1 lg:order-2 lg:sticky lg:top-20">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-[11px] sm:text-xs font-semibold">
+              <button type="button" data-layer="street" class="map-layer-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm">สัญจร</button>
+              <button type="button" data-layer="topo" class="map-layer-btn px-2.5 py-1 rounded-lg text-slate-600">ภูมิสัณฐาน</button>
+              <button type="button" data-layer="satellite" class="map-layer-btn px-2.5 py-1 rounded-lg text-slate-600">ดาวเทียม</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="centerMapBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">⌖</button>
+              <a id="openGoogleMapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white flex items-center gap-1.5">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span id="lblOpenGmap">เปิด Google Maps</span>
+              </a>
+            </div>
+          </div>
 
-        const I18N = {
-            th: {
-                title: "สบายดี หลวงพระบาง", subtitle: "บริการรถตู้ นำเที่ยว", badge: "🇱🇦 อัตราค่าบริการกีบ (LAK)",
-                step1: "1. เลือกรูปแบบการเดินทางของคุณ", daily: "เหมาวัน (7:00-19:00)", fixed: "จองรายสถานที่",
-                dailyRate: "1,300,000 กีบ/วัน", fixedRate: "เริ่มต้น 150,000 กีบ", step2: "2. จำนวนผู้โดยสาร (มีผลต่อการคำนวณราคา)",
-                paxText: "ระบุจำนวนคน:", dailyLabel: "3. ตัวเลือกเพิ่มเติมสำหรับเหมาวัน", dailyWarn: "⚠️ เงื่อนไข: หากไปตาดกวางซี จะไม่สามารถไปถ้ำติ่งในวันเดียวกันได้",
-                kwangsi: "ไปน้ำตกตาดกวางซี", ting: "ไปถ้ำติ่ง", otTitle: "จำนวนชั่วโมงที่ใช้เกินเวลา (เกิน 19:00 น.)", otDesc: "คิดชั่วโมงละ 200,000 กีบ",
-                fixedLabel: "3. เลือกสถานที่ท่องเที่ยว / จุดรับส่ง", step4: "4. ข้อมูลติดต่อผู้จอง", namePlaceholder: "ชื่อ-นามสกุล ผู้จอง",
-                phonePlaceholder: "เบอร์โทรศัพท์ (WhatsApp/Line)", totalText: "ราคารวมสุทธิ", currencyLabel: "กีบ (LAK)", submitBtn: "💬 จองผ่าน WhatsApp",
-                otOptions: ["ไม่เกินเวลา", "เกิน 1 ชั่วโมง", "เกิน 2 ชั่วโมง", "เกิน 3 ชั่วโมง", "เกิน 4 ชั่วโมง"], currency: "กีบ",
-                alertName: "❌ กรุณากรอกชื่อผู้จองครับ", alertPhone: "❌ กรุณากรอกเบอร์โทรศัพท์ติดต่อครับ", alertRoute: "❌ กรุณาเลือกสถานที่ท่องเที่ยวที่ต้องการจองครับ",
-                alertTrainRule: "ℹ️ ข้อมูลเพิ่มเติม: เนื่องจากผู้โดยสารเกิน 6 คนสำหรับการรับส่งสถานีรถไฟ ระบบจะคำนวณราคาเป็นรอบเปิดรถตู้เพิ่มให้โดยอัตโนมัติครับ",
-                uiDate: "📅 เลือกวันที่ต้องการเดินทาง", alertDateEmpty: "❌ กรุณาเลือกวันที่ต้องการเดินทางด้วยครับ", alertDateFull: "❌ ขออภัยด้วยครับ! วันที่คุณเลือกมีผู้จองเต็มแล้ว โปรดเลือกวันอื่นแทน",
-                closeBtn: "ปิด (Close)"
-            },
-            lo: {
-                title: "ສະບາຍດີ ຫຼວງພະບາງ", subtitle: "ບໍລິການລົດຕູ້ ນຳທ່ຽວ", badge: "🇱🇦 ອັດຕາຄ່າບໍລິການກີບ (LAK)",
-                step1: "1. ເລືອກຮູບແບບການເດີນທາງຂອງທ່ານ", daily: "ເໝົາໝົດມື້ (7:00-19:00)", fixed: "ຈອງຕາມສະຖານທີ່",
-                dailyRate: "1,300,000 ກີບ/ມື້", fixedRate: "ເລີ່ມຕົ້ນ 150,000 ກີບ", step2: "2. ຈຳນວນຜູ້ໂດຍສານ (ມີຜົນຕໍ່การຄິດໄລ່ລາຄາ)",
-                paxText: "ລະບຸຈຳນວນຄົນ:", dailyLabel: "3. ຕົວເລືອກເພີ່ມເຕີມສຳລັບເໝົາໝົດມື້", dailyWarn: "⚠️ ເງື່ອນໄຂ: ຖ້າໄປຕาดກວາງຊີ ແມ່ນຈະບໍ່ໄດ້ໄປຖ້ຳຕິ່ງໃນມື້ດຽວກັນ",
-                kwangsi: "ໄປນ້ຳຕົກຕາດກວາງຊີ", ting: "ໄປຖ້ຳຕິ່ງ", otTitle: "ຈຳນວນຊົ່ວໂມງທີ່ເກີນເວລາ (ຫຼັງ 19:00)", otDesc: "ຄິດຊົ່ວໂມງລະ 200,000 ກີບ",
-                fixedLabel: "3. ເລືອກສະຖານທີ່ທ່ອງທ່ຽວ / ຈຸດຮັບສົ່ງ", step4: "4. ຂໍ້ມູນຕິດຕໍ່ຜູ້ຈอง", namePlaceholder: "ຊື່ ແລະ ນາມສະກຸນ",
-                phonePlaceholder: "ເບີໂທລະສັບ (WhatsApp/Line)", totalText: "ລາຄາລວມທັງໝົດ", currencyLabel: "ກີບ (LAK)", submitBtn: "💬 ຈອງຜ່ານ WhatsApp",
-                otOptions: ["ບໍ່ເກີນເວລາ", "ເກີນ 1 ຊົ່ວໂມງ", "ເກີນ 2 ຊົ່ວໂມง", "ເກີນ 3 ຊົ່ວໂມງ", "ເກີນ 4 ຊົ່ວໂມງ"], currency: "ກີບ",
-                alertName: "❌ ກະລຸນາໃສ່ຊື່ຜູ້ຈອງດ້ວຍຄວາມຖືກຕ້ອງ", alertPhone: "❌ ກະລຸນາໃສ່ເບີໂທລະສັບຕິດຕໍ່", alertRoute: "❌ ກະລຸນາເລືອກສະຖານທີ່ທ່องທ່ຽວທີ່ຕ້ອງການຈອງ",
-                alertTrainRule: "ℹ️ ຂໍ້ມູນເພີ່ມເຕີມ: ເນື່ອງຈາກຜູ້ໂດຍສານເກີນ 6 ຄົນ, ລະບົບຈະຄິດໄລ່ລາຄາເປີດລົດຕູ້ເພີ່ມໃຫ້ໂດຍອັດຕະໂນມັດ",
-                uiDate: "📅 ເລືອກວັນທີຕ້ອງການເດີນທາງ", alertDateEmpty: "❌ ກະລຸນາເລືອກວັນທີເດີນທາງ", alertDateFull: "❌ ຂໍອະໄພ! ວັນທີນີ້ມີຄົນຈອງເຕັມແລ້ວ ກະລຸນາເລືອກວັນອື່ນ",
-                closeBtn: "ປິດ (Close)"
-            },
-            en: {
-                title: "Sabaidee Luang Prabang", subtitle: " Van Rental Service", badge: "🇱🇦 Rates in Lao Kip (LAK)",
-                step1: "1. Select Your Booking Mode", daily: "Daily Rental (7:00-19:00)", fixed: "Fixed Destination",
-                dailyRate: "1,300,000 LAK/Day", fixedRate: "Starts 150,000 LAK", step2: "2. Number of Passengers",
-                paxText: "Specify Pax:", dailyLabel: "3. Additional Options for Daily Rental", dailyWarn: "⚠️ Rule: Cannot visit Kuang Si Waterfall & Pak Ou Caves on the same day.",
-                kwangsi: "Visit Kuang Si Waterfall", ting: "Visit Pak Ou Caves (Tham Ting)", otTitle: "Overtime Hours (After 19:00)", otDesc: "200,000 LAK per Hour",
-                fixedLabel: "3. Select Attractions / Transfer Points", step4: "4. Contact Information", namePlaceholder: "Your Full Name",
-                phonePlaceholder: "Phone Number (WhatsApp/Line)", totalText: "Total Net Price", currencyLabel: "LAK", submitBtn: "💬 Book via WhatsApp",
-                otOptions: ["No Overtime", "Over 1 Hour", "Over 2 Hours", "Over 3 Hours", "Over 4 Hours"], currency: "LAK",
-                alertName: "❌ Please enter your name", alertPhone: "❌ Please enter your phone number", alertRoute: "❌ Please select a destination",
-                alertTrainRule: "ℹ️ Notice: Since passengers exceed 6 people for the train transfer, the system automatically adds another van group unit.",
-                uiDate: "📅 Select Travel Date", alertDateEmpty: "❌ Please select your travel date", alertDateFull: "❌ Sorry! This date is fully booked. Please select another date.",
-                closeBtn: "Close"
-            },
-            zh: {
-                title: "你好 琅勃拉邦", subtitle: " 面包车包车服务", badge: "🇱🇦 结算货币：基普 (LAK)",
-                step1: "1. 选择您的包车模式", daily: "全天包车 (7:00-19:00)", fixed: "按目的地游览",
-                dailyRate: "1,300,000 基普/天", fixedRate: "150,000 基普起", step2: "2. 乘车人数 (影响价格计算)",
-                paxText: "乘车人数:", dailyLabel: "3. 全天包车附加选项", dailyWarn: "⚠️ 提示：同一天内关西瀑布与巴乌溶洞仅可择一前往。",
-                kwangsi: "前往关西瀑布", ting: "前往巴乌溶洞", otTitle: "超时数 (19:00 之后)", otDesc: "超时费用 200,000 基普 / 小时",
-                fixedLabel: "3. 选择旅游景点 / 接送地点", step4: "4. 填写联系人信息", namePlaceholder: "您的姓名",
-                phonePlaceholder: "联系电话 (WhatsApp/Line)", totalText: "总计费用", currencyLabel: "基普 (LAK)", submitBtn: "💬 通过 WhatsApp 预订",
-                otOptions: ["无超时", "超时 1 小时", "超时 2 小时", "超时 3 小时", "超时 4 小时"], currency: "基普",
-                alertName: "❌ 请输入您的姓名", alertPhone: "❌ 请输入您的联系电话", alertRoute: "❌ 请选择您的目的地",
-                alertTrainRule: "ℹ️ 提示：由于高铁站接送人数已超过 6 人，系统已自动调配并累加额外车辆费用。",
-                uiDate: "📅 选择您的出行日期", alertDateEmpty: "❌ 请选择您的出行日期", alertDateFull: "❌ 抱歉！该日期已被预订满，请选择其他日期。",
-                closeBtn: "关闭"
-            }
-        };
+          <!-- Main Road vs Secondary Road Selector Bar -->
+          <div id="routeOptionsBar" class="px-4 py-2 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center gap-2 text-xs"></div>
 
-        let currentLang = 'lo'; 
-        let state = {
-            bookingMode: 'daily',
-            paxCount: 5, 
-            selectedFixedRouteId: null,
-            overtimeHours: 0,
-            totalPrice: 0,
-            travelDate: ""
-        };
+          <div id="userMap" class="w-full h-[340px] sm:h-[420px] lg:h-[550px]"></div>
+        </div>
+      </div>
+    </section>
 
-        let bookedDates = JSON.parse(localStorage.getItem('van_booked_dates')) || [];
-        let isAdminLoggedIn = false;
+    <!-- ==================== ADMIN COMMAND CENTER ==================== -->
+    <section id="adminView" class="hidden space-y-4">
 
-        function openAppModal(message) {
-            const modal = document.getElementById('app-modal');
-            const msgEl = document.getElementById('modal-message');
-            const btnEl = document.getElementById('modal-btn');
-            msgEl.innerText = message;
-            btnEl.innerText = I18N[currentLang].closeBtn || "Close";
-            modal.classList.add('active');
+      <div id="adminLoginCard" class="max-w-md mx-auto my-8 bg-white rounded-3xl border border-slate-200 shadow-lg p-6 space-y-4">
+        <h2 id="lblAdminLoginTitle" class="text-lg font-bold text-center">เข้าสู่ระบบผู้ดูแลระบบ (Admin)</h2>
+        <form id="adminLoginForm" class="space-y-3">
+          <input id="adminEmailInput" type="email" required placeholder="admin@vanflow.la" class="w-full text-sm rounded-xl border border-slate-200 px-3.5 py-2.5" />
+          <input id="adminPasswordInput" type="password" required placeholder="••••••" class="w-full text-sm rounded-xl border border-slate-200 px-3.5 py-2.5" />
+          <p id="adminLoginError" class="hidden text-xs text-rose-600"></p>
+          <button id="btnAdminLoginSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-sm">เข้าสู่ระบบ Admin</button>
+        </form>
+        <div class="bg-slate-50 rounded-xl p-3 border text-xs flex items-center justify-between">
+          <span class="font-mono">admin@vanflow.la / admin1234</span>
+          <button id="fillDemoAdminBtn" type="button" class="px-2.5 py-1 rounded-lg bg-sky-100 text-slate-900 font-semibold">Auto</button>
+        </div>
+      </div>
+
+      <div id="adminDashboard" class="hidden space-y-4">
+        <div id="adminAlertBanner" class="hidden bg-rose-600 text-white rounded-2xl p-3.5 shadow-md flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
+            <span class="w-3 h-3 rounded-full bg-white animate-ping"></span>
+            <span id="adminAlertText"></span>
+          </div>
+          <button id="enableSoundBtn" type="button" class="px-3 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold">
+            🔔 <span id="lblTestSound">ทดสอบเสียง</span>
+          </button>
+        </div>
+
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button type="button" data-atab="orders" class="admin-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm">
+              <span id="tabLblOrders">ออเดอร์ &amp; แจ้งเตือน</span> <span id="tabOrderCount" class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">0</span>
+            </button>
+            <button type="button" data-atab="fleet" class="admin-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+              <span id="tabLblFleet">ติดตามรถ &amp; เพิ่มรถ</span>
+            </button>
+            <button type="button" data-atab="spots" class="admin-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+              <span id="tabLblSpots">สถานที่ท่องเที่ยว</span>
+            </button>
+            <button type="button" data-atab="members" class="admin-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+              <span id="tabLblMembers">จัดการสมาชิก</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="simulateOrderBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold">+ <span id="lblSimOrder">จำลองออเดอร์</span></button>
+            <button id="adminLogoutBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold"><span id="lblLogout">ออกจากระบบ</span></button>
+          </div>
+        </div>
+
+        <div id="adminTabOrders" class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblOrdersHeading" class="font-bold text-base text-slate-900">คำขอเรียกรถที่ส่งผ่านแอดมิน</h3>
+            <div id="adminOrdersList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div id="adminTabFleet" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <span id="lblAdminMapTitle" class="font-bold text-sm">ติดตามตำแหน่งรถตู้ทุกคันแบบเรียลไทม์</span>
+              </div>
+              <div id="adminMap" class="w-full h-[360px]"></div>
+            </div>
+            <div id="adminFleetCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblAddVanTitle" class="font-bold text-sm text-slate-900">+ เพิ่มรถตู้และรูปคนขับ / รูปรถ</h3>
+            <form id="addVanForm" class="space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <input id="newVanId" type="text" required placeholder="LPQ-05" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+                <input id="newVanPlate" type="text" required placeholder="ทะเบียนรถ" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              </div>
+              <input id="newVanDriver" type="text" required placeholder="ชื่อคนขับ" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <select id="newVanClass" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50">
+                <option value="standard">Standard (10)</option>
+                <option value="vip">VIP Lounge (7)</option>
+                <option value="executive">Sprinter (12)</option>
+              </select>
+
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                <label id="lblUploadDriverPhoto" class="block text-[11px] font-semibold text-slate-700">อัปโหลดรูปคนขับ</label>
+                <input id="newDriverPhotoInput" type="file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-100 file:text-sky-800 file:font-semibold" />
+                <img id="previewDriverPhoto" class="hidden w-14 h-14 rounded-full object-cover border-2 border-white shadow" alt="driver preview" />
+              </div>
+
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                <label id="lblUploadVanPhoto" class="block text-[11px] font-semibold text-slate-700">อัปโหลดรูปรถตัวอย่าง</label>
+                <input id="newVanPhotoInput" type="file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-100 file:text-sky-800 file:font-semibold" />
+                <img id="previewVanPhoto" class="hidden w-full h-24 rounded-xl object-cover border border-slate-200" alt="van preview" />
+              </div>
+
+              <button id="btnSaveVan" type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs">บันทึกรถตู้เข้าสู่ระบบ</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="adminTabSpots" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblAddSpotTitle" class="font-bold text-sm text-slate-900">+ เพิ่มสถานที่ท่องเที่ยว &amp; อัปโหลดรูป</h3>
+            <form id="addSpotForm" class="space-y-2.5">
+              <input id="newSpotName" type="text" required placeholder="ชื่อสถานที่" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="newSpotLat" type="number" step="0.0001" value="20.0562" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+                <input id="newSpotLng" type="number" step="0.0001" value="102.2124" required class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                <label id="lblUploadSpotPhoto" class="block text-[11px] font-semibold text-slate-700">อัปโหลดรูปสถานที่ท่องเที่ยว</label>
+                <input id="newSpotPhotoInput" type="file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-100 file:text-sky-800 file:font-semibold" />
+                <img id="previewSpotPhoto" class="hidden w-full h-24 rounded-xl object-cover border border-slate-200" alt="spot preview" />
+              </div>
+              <button id="btnSaveSpot" type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs">เพิ่มสถานที่ท่องเที่ยว</button>
+            </form>
+          </div>
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblSpotsListTitle" class="font-bold text-sm text-slate-900">รายการสถานที่ท่องเที่ยวในระบบ</h3>
+            <div id="adminSpotsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+
+        <div id="adminTabMembers" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblAddMemberTitle" class="font-bold text-sm text-slate-900">+ เพิ่มสมาชิกใหม่</h3>
+            <form id="addMemberForm" class="space-y-2.5">
+              <input id="newMemberName" type="text" required placeholder="ชื่อ-นามสกุล / โรงแรม" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <select id="newMemberRole" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50">
+                <option value="Driver">Driver</option>
+                <option value="Partner Hotel">Partner Hotel</option>
+                <option value="VIP Member">VIP Member</option>
+              </select>
+              <input id="newMemberPhone" type="tel" required placeholder="เบอร์โทร / WhatsApp" class="w-full text-xs rounded-xl border border-slate-200 px-3 py-2 bg-slate-50" />
+              <button id="btnSaveMember" type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs">เพิ่มสมาชิก</button>
+            </form>
+          </div>
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 id="lblMembersListTitle" class="font-bold text-sm text-slate-900">รายชื่อสมาชิกทั้งหมด</h3>
+            <div id="adminMembersList" class="space-y-2"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const I18N = {
+      lo: {
+        subtitle: 'ຫຼວງພະບາງ • ເອີ້ນລົດຕູ້ງ່າຍໆ',
+        step1: '1. ເລືອກຈຸດຮັບ - ຈຸດສົ່ງ', myGps: 'ຕຳແໜ່ງຂ້ອຍ', pickup: '● ຈຸດຮັບ', dropoff: '● ຈຸດສົ່ງ',
+        pinBtn: 'ປັກໝຸດໃນແຜນທີ່', step2: '2. ເລືອກລົດຕູ້', now: 'ຮັບທັນທີ',
+        eta: 'ລົດມາຮອດໃນ', dist: 'ໄລຍະທາງຖະໜົນຈິງ', rec: 'ລາຄາແນະນຳ', min: 'ນາທີ', km: 'ກມ.',
+        phonePh: 'ເບີໂທ / WhatsApp / WeChat', findBtn: 'ສົ່ງຄຳຂໍເອີ້ນລົດ (ຜ່ານແອັດມິນ)',
+        myBookings: 'ສະຖານະຄຳຂໍຂອງທ່ານ', openGmap: 'ເປີດ Google Maps', customPin: '📍 ປັກໝຸດໃນແຜນທີ່',
+        myLocName: 'ຕຳແໜ່ງ GPS ປັດຈຸບັນ', spotsTitle: 'ສະຖານທີ່ທ່ອງທ່ຽວ (ແຕະເພື່ອເລືອກ)',
+        sentToast: 'ສົ່ງຄຳຂໍໃຫ້ແອັດມິນແລ້ວ! ກຳລັງລໍຖ້າແອັດມິນຈ່າຍງານ',
+        waitingBadge: 'ລໍຖ້າແອັດມິນຈ່າຍງານ', assignedBadge: 'ຮັບງານແລ້ວ',
+        mainRoute: 'ເສັ້ນທາງຫຼັກ', altRoute: 'ທາງຮອງ',
+        layers: { street: 'ເສັ້ນທາງ', topo: 'ພູມສັນຖານ', satellite: 'ດາວທຽມ' },
+        hubs: ['ໃຈກາງເມືອງ / ພະລາຊະວັງ (ຕະຫຼາດມືດ)', 'ສະໜາມບິນຫຼວງພະບາງ (LPQ)', 'ສະຖານີລົດໄຟ ຫຼວງພະບາງ', 'ນ້ຳຕົກຕາດກວາງຊີ (Kuang Si)'],
+        vans: ['Standard (10 ບ່ອນ)', 'VIP (7 ບ່ອນ)', 'Sprinter (12 ບ່ອນ)'],
+        adm: {
+          btn: 'ແອັດມິນ', back: 'ໜ້າລູກຄ້າ', loginTitle: 'ເຂົ້າສູ່ລະບົບຜູ້ດູແລ (Admin)', loginBtn: 'ເຂົ້າສູ່ລະບົບ',
+          alertMsg: (n) => `ແຈ້ງເຕືອນ: ມີ ${n} ອໍເດີທີ່ຍັງບໍ່ມີຄົນຮັບງານ! ກະລຸນາຈ່າຍງານ`,
+          testSound: 'ທົດສອບສຽງ', simOrder: 'ຈຳລອງອໍເດີ', logout: 'ອອກຈາກລະບົບ',
+          tabOrders: 'ອໍເດີ & ແຈ້ງເຕືອນ', tabFleet: 'ຕິດຕາມລົດ & ເພີ່ມລົດ', tabSpots: 'ສະຖານທີ່ທ່ອງທ່ຽວ', tabMembers: 'ຈັດການສະມາຊິກ',
+          ordersHeading: 'ຄຳຂໍເອີ້ນລົດທີ່ສົ່ງຜ່ານແອັດມິນ', unclaimed: '⚠ ຍັງບໍ່ມີຄົນຮັບອໍເດີ', claimed: '✓ ມີຄົນຮັບອໍເດີແລ້ວ',
+          assignBtn: 'ຈ່າຍງານໃຫ້ຄົນຂັບ', mapTitle: 'ຕິດຕາມຕຳແໜ່ງລົດຕູ້ທຸກຄັນແບບສົດ',
+          addVanTitle: '+ ເພີ່ມລົດຕູ້ ແລະ ຮູບຄົນຂັບ / ຮູບລົດ', upDriver: 'ອັບໂຫຼດຮູບຄົນຂັບ', upVan: 'ອັບໂຫຼດຮູບລົດຕົວຢ່າງ', saveVan: 'ບັນທຶກລົດຕູ້',
+          addSpotTitle: '+ ເພີ່ມສະຖານທີ່ທ່ອງທ່ຽວ & ອັບໂຫຼດຮູບ', upSpot: 'ອັບໂຫຼດຮູບສະຖານທີ່', saveSpot: 'ເພີ່ມສະຖານທີ່', spotsList: 'ລາຍການສະຖານທີ່ທ່ອງທ່ຽວ',
+          addMemberTitle: '+ ເພີ່ມສະມາຊິກໃໝ່', saveMember: 'ເພີ່ມສະມາຊິກ', membersList: 'ລາຍຊື່ສະມາຊິກທັງໝົດ',
+          noPhoto: 'ຍັງບໍ່ມີຮູບ', platePh: 'ທະບຽນລົດ', driverPh: 'ຊື່ຄົນຂັບ', spotPh: 'ຊື່ສະຖານທີ່', memberPh: 'ຊື່-ນາມສະກຸນ / ໂຮງແຮມ'
         }
-
-        function closeAppModal() {
-            document.getElementById('app-modal').classList.remove('active');
+      },
+      th: {
+        subtitle: 'หลวงพระบาง • เรียกรถตู้ง่าย ๆ',
+        step1: '1. เลือกจุดรับ - จุดส่ง', myGps: 'ตำแหน่งฉัน', pickup: '● จุดรับ', dropoff: '● จุดส่ง',
+        pinBtn: 'ปักหมุดบนแผนที่', step2: '2. เลือกรถตู้', now: 'รับทันที',
+        eta: 'รถถึงใน', dist: 'ระยะทางถนนจริง', rec: 'ราคาแนะนำ', min: 'นาที', km: 'กม.',
+        phonePh: 'เบอร์โทร / WhatsApp / WeChat', findBtn: 'ส่งคำขอเรียกรถ (ผ่านแอดมิน)',
+        myBookings: 'สถานะคำขอของคุณ', openGmap: 'เปิด Google Maps', customPin: '📍 ปักหมุดบนแผนที่',
+        myLocName: 'ตำแหน่ง GPS ปัจจุบันของฉัน', spotsTitle: 'สถานที่ท่องเที่ยวยอดนิยม (แตะเพื่อเลือกเป็นจุดส่ง)',
+        sentToast: 'ส่งคำขอให้แอดมินแล้ว! กำลังรอแอดมินจ่ายงานให้คนขับ',
+        waitingBadge: 'รอแอดมินจ่ายงาน', assignedBadge: 'รับงานแล้ว',
+        mainRoute: 'เส้นทางหลัก', altRoute: 'ทางรอง',
+        layers: { street: 'สัญจร', topo: 'ภูมิสัณฐาน', satellite: 'ดาวเทียม' },
+        hubs: ['ใจกลางเมือง / ตลาดมืดหลวงพระบาง', 'สนามบินหลวงพระบาง (LPQ)', 'สถานีรถไฟลาว-จีน หลวงพระบาง', 'น้ำตกตาดกวางสี (Kuang Si)'],
+        vans: ['Standard (10 ที่นั่ง)', 'VIP (7 ที่นั่ง)', 'Sprinter (12 ที่นั่ง)'],
+        adm: {
+          btn: 'แอดมิน', back: 'หน้าลูกค้า', loginTitle: 'เข้าสู่ระบบผู้ดูแลระบบ (Admin)', loginBtn: 'เข้าสู่ระบบ Admin',
+          alertMsg: (n) => `แจ้งเตือน: มี ${n} ออเดอร์ที่ยังไม่มีคนรับงาน! กรุณาตรวจสอบและจ่ายงาน`,
+          testSound: 'ทดสอบเสียง', simOrder: 'จำลองออเดอร์เข้า', logout: 'ออกจากระบบ',
+          tabOrders: 'ออเดอร์ & แจ้งเตือน', tabFleet: 'ติดตามรถ & เพิ่มรถ', tabSpots: 'สถานที่ท่องเที่ยว', tabMembers: 'จัดการสมาชิก',
+          ordersHeading: 'คำขอเรียกรถที่ส่งผ่านแอดมิน', unclaimed: '⚠ ยังไม่มีคนรับออเดอร์', claimed: '✓ มีคนรับออเดอร์แล้ว',
+          assignBtn: 'จ่ายงานให้คนขับ', mapTitle: 'ติดตามตำแหน่งรถตู้ทุกคันแบบเรียลไทม์',
+          addVanTitle: '+ เพิ่มรถตู้และรูปคนขับ / รูปรถ', upDriver: 'อัปโหลดรูปคนขับ', upVan: 'อัปโหลดรูปรถตัวอย่าง', saveVan: 'บันทึกรถตู้เข้าสู่ระบบ',
+          addSpotTitle: '+ เพิ่มสถานที่ท่องเที่ยว & อัปโหลดรูป', upSpot: 'อัปโหลดรูปสถานที่', saveSpot: 'เพิ่มสถานที่ท่องเที่ยว', spotsList: 'รายการสถานที่ท่องเที่ยวในระบบ',
+          addMemberTitle: '+ เพิ่มสมาชิกใหม่', saveMember: 'เพิ่มสมาชิก', membersList: 'รายชื่อสมาชิกทั้งหมด',
+          noPhoto: 'ยังไม่มีรูป', platePh: 'ทะเบียนรถ', driverPh: 'ชื่อคนขับ', spotPh: 'ชื่อสถานที่', memberPh: 'ชื่อ-นามสกุล / โรงแรม'
         }
+      },
+      en: {
+        subtitle: 'Luang Prabang • Easy Van Booking',
+        step1: '1. Pickup & Dropoff', myGps: 'My GPS', pickup: '● Pickup', dropoff: '● Dropoff',
+        pinBtn: 'Pin on Map', step2: '2. Choose Van', now: 'Now',
+        eta: 'ETA', dist: 'Road Distance', rec: 'Suggested', min: 'min', km: 'km',
+        phonePh: 'Phone / WhatsApp / WeChat', findBtn: 'Send Request (via Admin)',
+        myBookings: 'Your Request Status', openGmap: 'Open Google Maps', customPin: '📍 Custom Map Pin',
+        myLocName: 'My Current GPS Location', spotsTitle: 'Popular Attractions (Tap to set Dropoff)',
+        sentToast: 'Request sent to Admin! Waiting for driver assignment.',
+        waitingBadge: 'Waiting for Admin', assignedBadge: 'Assigned',
+        mainRoute: 'Main Road', altRoute: 'Secondary',
+        layers: { street: 'Street', topo: 'Terrain', satellite: 'Satellite' },
+        hubs: ['City Center / Night Market', 'Luang Prabang Airport (LPQ)', 'Luang Prabang Railway Station', 'Kuang Si Falls'],
+        vans: ['Standard (10 Seats)', 'VIP (7 Seats)', 'Sprinter (12 Seats)'],
+        adm: {
+          btn: 'Admin', back: 'Customer View', loginTitle: 'Admin Login', loginBtn: 'Login to Admin',
+          alertMsg: (n) => `Alert: ${n} unclaimed order(s) waiting for driver assignment!`,
+          testSound: 'Test Sound', simOrder: 'Simulate Order', logout: 'Logout',
+          tabOrders: 'Orders & Alerts', tabFleet: 'Live Fleet & Add Van', tabSpots: 'Tourist Spots', tabMembers: 'Members',
+          ordersHeading: 'Incoming Ride Requests (Admin Queue)', unclaimed: '⚠ Unclaimed Order', claimed: '✓ Driver Assigned',
+          assignBtn: 'Assign Driver', mapTitle: 'Live Fleet GPS Tracking',
+          addVanTitle: '+ Add Van, Driver Photo & Van Photo', upDriver: 'Upload Driver Photo', upVan: 'Upload Van Photo', saveVan: 'Save Van',
+          addSpotTitle: '+ Add Tourist Spot & Photo', upSpot: 'Upload Spot Photo', saveSpot: 'Add Spot', spotsList: 'Tourist Spots List',
+          addMemberTitle: '+ Add New Member', saveMember: 'Add Member', membersList: 'All Members',
+          noPhoto: 'No photo', platePh: 'License Plate', driverPh: 'Driver Name', spotPh: 'Spot Name', memberPh: 'Full Name / Hotel'
+        }
+      },
+      zh: {
+        subtitle: '琅勃拉邦 • 轻松包车与接送',
+        step1: '1. 选择上车与下车地点', myGps: '我的定位', pickup: '● 上车点', dropoff: '● 目的地',
+        pinBtn: '地图选点', step2: '2. 选择车型', now: '立即用车',
+        eta: '预计到达', dist: '实际公路里程', rec: '参考价格', min: '分钟', km: '公里',
+        phonePh: '电话 / WhatsApp / 微信 (WeChat)', findBtn: '提交叫车请求（管理员派单）',
+        myBookings: '订单状态', openGmap: '打开 Google 地图', customPin: '📍 地图自选位置',
+        myLocName: '我的当前GPS位置', spotsTitle: '热门景点（点击设为目的地）',
+        sentToast: '已发送给管理员！正在等待安排司机接单。',
+        waitingBadge: '等待派单', assignedBadge: '已接单',
+        mainRoute: '主干道', altRoute: '备选路线',
+        layers: { street: '交通', topo: '地形', satellite: '卫星' },
+        hubs: ['市中心 / 琅勃拉邦夜市', '琅勃拉邦国际机场 (LPQ)', '中老铁路琅勃拉邦火车站', '关西瀑布 (Kuang Si)'],
+        vans: ['舒适型 (10座)', '商务VIP (7座)', '大型客车 (12座)'],
+        adm: {
+          btn: '管理员', back: '返回乘客端', loginTitle: '管理员登录 (Admin)', loginBtn: '登录管理后台',
+          alertMsg: (n) => `提醒：有 ${n} 个新订单尚未分配司机！请尽快派单`,
+          testSound: '测试提示音', simOrder: '模拟新订单', logout: '退出登录',
+          tabOrders: '订单与提醒', tabFleet: '实时追踪与添车', tabSpots: '旅游景点', tabMembers: '会员管理',
+          ordersHeading: '待处理叫车请求（接单状态追踪）', unclaimed: '⚠ 暂无人接单', claimed: '✓ 已分配司机',
+          assignBtn: '派单给司机', mapTitle: '所有车辆实时GPS定位',
+          addVanTitle: '+ 添加车辆与司机/车辆照片', upDriver: '上传司机照片', upVan: '上传车辆照片', saveVan: '保存车辆',
+          addSpotTitle: '+ 添加旅游景点与照片', upSpot: '上传景点照片', saveSpot: '添加景点', spotsList: '景点列表',
+          addMemberTitle: '+ 添加新成员', saveMember: '添加成员', membersList: '所有成员列表',
+          noPhoto: '暂无照片', platePh: '车牌号', driverPh: '司机姓名', spotPh: '景点名称', memberPh: '姓名 / 酒店名称'
+        }
+      }
+    };
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const todayStr = new Date().toISOString().split('T')[0];
-            document.getElementById('booking-date').min = todayStr;
-            document.getElementById('admin-date-picker').min = todayStr;
-            
-            document.getElementById('pax-display').innerText = state.paxCount;
-            
-            initializeApplication();
+    const HUB_COORDS = [
+      { id: 'palace', lat: 19.8921, lng: 102.1356 },
+      { id: 'lpq_air', lat: 19.8991, lng: 102.1625 },
+      { id: 'lpq_rail', lat: 19.8675, lng: 102.2139 },
+      { id: 'kuangsi', lat: 19.7497, lng: 101.9921 }
+    ];
+
+    const VAN_CLASSES = [
+      { id: 'standard', baseFare: 150000, perKm: 25000 },
+      { id: 'vip', baseFare: 220000, perKm: 32000 },
+      { id: 'executive', baseFare: 190000, perKm: 28000 }
+    ];
+
+    const TILE_URLS = {
+      street: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      topo: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    };
+
+    const ROAD_CORRIDORS = [
+      { aLat: 19.8921, aLng: 102.1356, bLat: 19.8991, bLng: 102.1625 },
+      { aLat: 19.8991, aLng: 102.1625, bLat: 19.8675, bLng: 102.2139 },
+      { aLat: 19.8921, aLng: 102.1356, bLat: 19.8675, bLng: 102.2139 },
+      { aLat: 19.8921, aLng: 102.1356, bLat: 19.7497, bLng: 101.9921 }
+    ];
+
+    const state = {
+      lang: 'th',
+      mapLayer: 'street',
+      showAdmin: false,
+      adminLoggedIn: false,
+      adminTab: 'orders',
+      pinMode: 'pickup',
+      selectedClassId: 'standard',
+      offerFare: null,
+      pickupIdx: 0,
+      dropoffIdx: 2,
+      pickup: { ...HUB_COORDS[0], customName: null },
+      dropoff: { ...HUB_COORDS[2], customName: null },
+      routes: [],
+      selectedRouteIdx: 0,
+      vans: [
+        { id: 'LPQ-01', plate: 'ກກ 4512', driver: 'Somchai', classId: 'standard', status: 'available', photo: '', driverPhoto: '', corridor: 0, t: 0.25, dir: 1, lat: 19.894, lng: 102.142 },
+        { id: 'LPQ-02', plate: 'ກຂ 8891', driver: 'Vixay', classId: 'vip', status: 'available', photo: '', driverPhoto: '', corridor: 1, t: 0.40, dir: 1, lat: 19.886, lng: 102.183 },
+        { id: 'LPQ-03', plate: 'ກຄ 3309', driver: 'Thanakorn', classId: 'executive', status: 'available', photo: '', driverPhoto: '', corridor: 2, t: 0.70, dir: -1, lat: 19.874, lng: 102.190 },
+        { id: 'LPQ-04', plate: 'ກງ 7120', driver: 'Bounmy', classId: 'standard', status: 'busy', photo: '', driverPhoto: '', corridor: 3, t: 0.50, dir: 1, lat: 19.821, lng: 102.063 }
+      ],
+      members: [
+        { id: 'M-01', name: 'Somchai', role: 'Driver', phone: '020-5551-2345' },
+        { id: 'M-02', name: 'Grand Luang Prabang Hotel', role: 'Partner Hotel', phone: '071-254-888' }
+      ],
+      spots: [
+        { id: 'S-01', name: 'Kuang Si Falls', lat: 19.7497, lng: 101.9921, photo: '' },
+        { id: 'S-02', name: 'Luang Prabang Night Market', lat: 19.8921, lng: 102.1356, photo: '' }
+      ],
+      orders: [
+        { id: 'ORD-1001', phone: '020-9988-7766', pickup: 'City Center / Night Market', dropoff: 'Railway Station', vanClass: 'standard', fare: 440000, assignedVanId: null, createdAt: '21:45' }
+      ]
+    };
+
+    function playAlertChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch (e) {}
+    }
+
+    function notifyNewOrder(order) {
+      playAlertChime();
+      showToast(`${order.id}: ${I18N[state.lang].adm.unclaimed}`, 'info');
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('VanFlow Laos', { body: `${order.id}: ${order.pickup} → ${order.dropoff}` });
+        }
+      } catch (e) {}
+    }
+
+    function haversineKm(a, b, c, d) {
+      const R = 6371, dLat = (c - a) * Math.PI / 180, dLng = (d - b) * Math.PI / 180;
+      const x = Math.sin(dLat/2)**2 + Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLng/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+    const roadKmFallback = (a, b, c, d) => Math.max(1.0, haversineKm(a, b, c, d) * 1.35);
+    const etaMin = (km) => Math.max(3, Math.round((km / 30) * 60));
+
+    async function fetchRealRoadRoute() {
+      const url = `https://router.project-osrm.org/route/v1/driving/${state.pickup.lng},${state.pickup.lat};${state.dropoff.lng},${state.dropoff.lat}?overview=full&alternatives=true&geometries=geojson`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('OSRM error');
+        const data = await res.json();
+        if (data.routes && data.routes.length > 0) {
+          state.routes = data.routes.slice(0, 2).map(r => ({
+            km: Math.max(0.5, r.distance / 1000),
+            min: Math.max(2, Math.round(r.duration / 60)),
+            coords: r.geometry.coordinates.map(c => [c[1], c[0]]),
+            exact: true
+          }));
+        } else { throw new Error('No route'); }
+      } catch (err) {
+        const km = roadKmFallback(state.pickup.lat, state.pickup.lng, state.dropoff.lat, state.dropoff.lng);
+        state.routes = [{
+          km,
+          min: etaMin(km),
+          coords: [[state.pickup.lat, state.pickup.lng], [state.dropoff.lat, state.dropoff.lng]],
+          exact: false
+        }];
+      }
+      state.selectedRouteIdx = 0;
+      state.offerFare = null;
+      renderAll();
+      if (userMap && state.routes[0]) userMap.fitBounds(L.latLngBounds(state.routes[0].coords), { padding: [45, 45] });
+    }
+
+    function getActiveRoute() {
+      return state.routes[state.selectedRouteIdx] || state.routes[0] || { km: 12.5, min: 22, coords: [[state.pickup.lat, state.pickup.lng], [state.dropoff.lat, state.dropoff.lng]], exact: false };
+    }
+
+    function getCandidates() {
+      return state.vans
+        .filter(v => v.status === 'available')
+        .map(v => ({ ...v, eta: etaMin(roadKmFallback(v.lat, v.lng, state.pickup.lat, state.pickup.lng)) }))
+        .sort((a, b) => a.eta - b.eta);
+    }
+
+    function calcFare() {
+      const cls = VAN_CLASSES.find(c => c.id === state.selectedClassId) || VAN_CLASSES[0];
+      const activeR = getActiveRoute();
+      const rec = Math.round((cls.baseFare + activeR.km * cls.perKm) / 10000) * 10000;
+      return { km: activeR.km, min: activeR.min, rec };
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium text-white ${type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-900' : 'bg-emerald-600'}`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    let userMap, adminMap, activeTileLayer, pMarker, dMarker;
+    let routeLines = [];
+    const uVanMarkers = {}, aVanMarkers = {};
+
+    function setMapTileLayer(layerKey) {
+      state.mapLayer = layerKey;
+      if (activeTileLayer && userMap) userMap.removeLayer(activeTileLayer);
+      activeTileLayer = L.tileLayer(TILE_URLS[layerKey] || TILE_URLS.street, { attribution: 'Tiles &copy; Esri', maxZoom: 19 }).addTo(userMap);
+      renderLayerButtons();
+    }
+
+    function renderLayerButtons() {
+      const t = I18N[state.lang];
+      document.querySelectorAll('.map-layer-btn').forEach(btn => {
+        const key = btn.dataset.layer;
+        btn.textContent = t.layers[key];
+        btn.className = key === state.mapLayer ? 'map-layer-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm' : 'map-layer-btn px-2.5 py-1 rounded-lg text-slate-600';
+      });
+    }
+
+    function initMaps() {
+      userMap = L.map('userMap').setView([19.8921, 102.1550], 13);
+      setMapTileLayer('street');
+      userMap.on('click', (e) => {
+        const { lat, lng } = e.latlng;
+        if (state.pinMode === 'pickup') { state.pickup = { lat, lng, customName: `${lat.toFixed(4)}, ${lng.toFixed(4)}` }; state.pickupIdx = -1; }
+        else { state.dropoff = { lat, lng, customName: `${lat.toFixed(4)}, ${lng.toFixed(4)}` }; state.dropoffIdx = -1; }
+        fetchRealRoadRoute();
+      });
+      adminMap = L.map('adminMap').setView([19.8850, 102.1550], 12);
+      L.tileLayer(TILE_URLS.street, { attribution: 'Tiles &copy; Esri', maxZoom: 19 }).addTo(adminMap);
+    }
+
+    const pinIcon = (t, bg) => L.divIcon({ className: '', html: `<div class="pin-marker" style="width:30px;height:30px;background:${bg};">${t}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+    const vanIcon = (v, txt) => L.divIcon({ className: '', html: `<div class="van-marker-badge px-2" style="height:26px;min-width:48px;background:${v.status==='available'?'#0284c7':'#f59e0b'};">${txt}</div>`, iconSize: [64, 26], iconAnchor: [32, 13] });
+
+    function syncUserMap() {
+      if (!userMap) return;
+      if (pMarker) userMap.removeLayer(pMarker);
+      if (dMarker) userMap.removeLayer(dMarker);
+      routeLines.forEach(l => userMap.removeLayer(l));
+      routeLines = [];
+
+      pMarker = L.marker([state.pickup.lat, state.pickup.lng], { icon: pinIcon('A', '#10b981') }).addTo(userMap);
+      dMarker = L.marker([state.dropoff.lat, state.dropoff.lng], { icon: pinIcon('B', '#f43f5e') }).addTo(userMap);
+
+      state.routes.forEach((r, idx) => {
+        if (idx === state.selectedRouteIdx) return;
+        const secLine = L.polyline(r.coords, { color: '#64748b', weight: 4, opacity: 0.65, dashArray: '6,8' }).addTo(userMap);
+        routeLines.push(secLine);
+      });
+      const activeR = getActiveRoute();
+      const mainLine = L.polyline(activeR.coords, {
+        color: state.mapLayer === 'satellite' ? '#38bdf8' : '#0284c7',
+        weight: 6,
+        opacity: 0.95,
+        dashArray: activeR.exact ? null : '8,8'
+      }).addTo(userMap);
+      routeLines.push(mainLine);
+
+      const t = I18N[state.lang];
+      state.vans.forEach(v => {
+        const eta = etaMin(roadKmFallback(v.lat, v.lng, state.pickup.lat, state.pickup.lng));
+        const icon = vanIcon(v, v.status === 'available' ? `${v.id.replace('LPQ-','')}•${eta}` : v.id);
+        if (!uVanMarkers[v.id]) uVanMarkers[v.id] = L.marker([v.lat, v.lng], { icon }).addTo(userMap);
+        else { uVanMarkers[v.id].setLatLng([v.lat, v.lng]); uVanMarkers[v.id].setIcon(icon); }
+        uVanMarkers[v.id].bindPopup(`<b>${v.id}</b> (${v.plate})<br>${v.driver}<br>${eta} ${t.min}`);
+      });
+      document.getElementById('openGoogleMapsLink').href = `https://www.google.com/maps/dir/?api=1&origin=${state.pickup.lat},${state.pickup.lng}&destination=${state.dropoff.lat},${state.dropoff.lng}&travelmode=driving`;
+    }
+
+    function updatePendingBadges() {
+      const t = I18N[state.lang];
+      const unclaimedCount = state.orders.filter(o => !o.assignedVanId).length;
+      const hdrBadge = document.getElementById('hdrPendingBadge');
+      hdrBadge.textContent = unclaimedCount;
+      hdrBadge.classList.toggle('hidden', unclaimedCount === 0);
+      hdrBadge.classList.toggle('flex', unclaimedCount > 0);
+      document.getElementById('tabOrderCount').textContent = unclaimedCount;
+      document.getElementById('adminAlertBanner').classList.toggle('hidden', unclaimedCount === 0);
+      document.getElementById('adminAlertText').textContent = t.adm.alertMsg(unclaimedCount);
+    }
+
+    function renderAll() {
+      renderCustomer();
+      renderAdmin();
+    }
+
+    function renderCustomer() {
+      const t = I18N[state.lang];
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.className = b.dataset.lang === state.lang ? 'lang-btn px-2 sm:px-2.5 py-1 rounded-lg transition bg-sky-500 text-white' : 'lang-btn px-2 sm:px-2.5 py-1 rounded-lg transition text-slate-300 hover:text-white';
+      });
+      renderLayerButtons();
+      document.getElementById('hdrSubtitle').textContent = t.subtitle;
+      document.getElementById('toggleAdminLabel').textContent = state.showAdmin ? t.adm.back : t.adm.btn;
+      document.getElementById('lblStep1').textContent = t.step1;
+      document.getElementById('lblMyGps').textContent = t.myGps;
+      document.getElementById('lblPickup').textContent = t.pickup;
+      document.getElementById('lblDropoff').textContent = t.dropoff;
+      document.getElementById('pinPickupModeBtn').textContent = t.pinBtn;
+      document.getElementById('pinDropoffModeBtn').textContent = t.pinBtn;
+      document.getElementById('lblStep2').textContent = t.step2;
+      document.getElementById('optNow').textContent = t.now;
+      document.getElementById('lblEta').textContent = t.eta;
+      document.getElementById('lblDist').textContent = t.dist;
+      document.getElementById('lblRec').textContent = t.rec;
+      document.getElementById('passengerPhoneInput').placeholder = t.phonePh;
+      document.getElementById('lblFindBtn').textContent = t.findBtn;
+      document.getElementById('lblMyBookings').textContent = t.myBookings;
+      document.getElementById('lblOpenGmap').textContent = t.openGmap;
+      document.getElementById('lblPopularSpots').textContent = t.spotsTitle;
+
+      const bar = document.getElementById('routeOptionsBar');
+      bar.innerHTML = state.routes.map((r, idx) => {
+        const active = idx === state.selectedRouteIdx;
+        const label = idx === 0 ? t.mainRoute : t.altRoute;
+        const dotColor = idx === 0 ? 'bg-sky-600' : 'bg-slate-500';
+        return `<button type="button" data-ridx="${idx}" class="route-opt-btn px-3 py-1 rounded-full border font-semibold flex items-center gap-1.5 transition ${active ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-sky-400'}">
+          <span class="w-2 h-2 rounded-full ${active ? 'bg-white' : dotColor}"></span>
+          <span>${label}: ${r.km.toFixed(1)} ${t.km} (${r.min} ${t.min})</span>
+        </button>`;
+      }).join('');
+      bar.querySelectorAll('.route-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedRouteIdx = parseInt(btn.dataset.ridx, 10);
+          state.offerFare = null;
+          renderCustomer();
         });
+      });
 
-        function initializeApplication() {
-            changeLanguage(currentLang);
-            calculatePrice();
-            renderAdminLockedDates();
+      document.getElementById('pinPickupModeBtn').className = state.pinMode === 'pickup' ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white' : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200';
+      document.getElementById('pinDropoffModeBtn').className = state.pinMode === 'dropoff' ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-600 text-white' : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200';
+
+      const opts = HUB_COORDS.map((h, i) => `<option value="${i}">${t.hubs[i]}</option>`).join('') + `<option value="-1">${t.customPin}</option>`;
+      document.getElementById('pickupHubSelect').innerHTML = opts;
+      document.getElementById('dropoffHubSelect').innerHTML = opts;
+      document.getElementById('pickupHubSelect').value = String(state.pickupIdx);
+      document.getElementById('dropoffHubSelect').value = String(state.dropoffIdx);
+
+      const spotsSec = document.getElementById('customerSpotsSection');
+      const spotsList = document.getElementById('customerSpotsList');
+      spotsSec.classList.toggle('hidden', state.spots.length === 0);
+      spotsList.innerHTML = state.spots.map(s => `
+        <button type="button" data-spot-id="${s.id}" class="cust-spot-btn shrink-0 w-36 rounded-xl border border-slate-200 bg-slate-50 hover:border-sky-400 overflow-hidden text-left transition">
+          ${s.photo ? `<img src="${s.photo}" class="w-full h-16 object-cover" alt="${s.name}" />` : `<div class="w-full h-12 bg-sky-100 flex items-center justify-center text-sky-700 font-bold text-xs">📍 LPQ</div>`}
+          <div class="p-1.5 text-[11px] font-semibold text-slate-800 truncate">${s.name}</div>
+        </button>`).join('');
+      spotsList.querySelectorAll('.cust-spot-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sp = state.spots.find(x => x.id === btn.dataset.spotId);
+          if (sp) { state.dropoff = { lat: sp.lat, lng: sp.lng, customName: sp.name }; state.dropoffIdx = -1; fetchRealRoadRoute(); }
+        });
+      });
+
+      const clsEl = document.getElementById('vanClassList');
+      clsEl.innerHTML = VAN_CLASSES.map((c, idx) => {
+        const sel = state.selectedClassId === c.id;
+        const sampleVan = state.vans.find(v => v.classId === c.id && v.photo);
+        return `<button type="button" data-cid="${c.id}" class="cid-btn p-2 rounded-2xl border text-center transition ${sel ? 'border-sky-500 bg-sky-50 ring-1 ring-sky-500' : 'border-slate-200 bg-white'}">
+          ${sampleVan ? `<img src="${sampleVan.photo}" class="w-full h-10 object-cover rounded-lg mb-1" alt="van" />` : ''}
+          <div class="font-bold text-xs text-slate-900">${t.vans[idx]}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${(c.baseFare/1000)}k ₭+</div>
+        </button>`;
+      }).join('');
+      clsEl.querySelectorAll('.cid-btn').forEach(b => b.addEventListener('click', () => { state.selectedClassId = b.dataset.cid; state.offerFare = null; renderCustomer(); }));
+
+      const cands = getCandidates();
+      const { km, min, rec } = calcFare();
+      if (state.offerFare === null) state.offerFare = rec;
+      document.getElementById('etaPickupVal').textContent = cands[0] ? `${cands[0].eta} ${t.min}` : '--';
+      document.getElementById('tripDistanceVal').textContent = `${km.toFixed(1)} ${t.km}`;
+      document.getElementById('tripDurationVal').textContent = `~${min} ${t.min}`;
+      document.getElementById('recommendedFareText').textContent = `${rec.toLocaleString()} ₭`;
+      document.getElementById('offerFareInput').value = state.offerFare;
+
+      document.getElementById('bookingsBox').classList.toggle('hidden', state.orders.length === 0);
+      document.getElementById('userBookingsList').innerHTML = state.orders.slice().reverse().map(o => {
+        const van = state.vans.find(v => v.id === o.assignedVanId);
+        return `
+        <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs flex justify-between items-center gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            ${van && van.driverPhoto ? `<img src="${van.driverPhoto}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200" alt="driver" />` : ''}
+            <div class="min-w-0">
+              <div class="font-bold">${o.id} • ${o.assignedVanId ? `<span class="text-emerald-700">${t.assignedBadge} (${o.assignedVanId})</span>` : `<span class="text-amber-600">${t.waitingBadge}</span>`}</div>
+              <div class="text-slate-500 truncate">${o.pickup} → ${o.dropoff}</div>
+            </div>
+          </div>
+          <div class="font-bold text-slate-900 shrink-0">${o.fare.toLocaleString()} ₭</div>
+        </div>`;
+      }).join('');
+
+      updatePendingBadges();
+      syncUserMap();
+    }
+
+    function renderAdmin() {
+      const t = I18N[state.lang];
+      const a = t.adm;
+
+      document.getElementById('lblAdminLoginTitle').textContent = a.loginTitle;
+      document.getElementById('btnAdminLoginSubmit').textContent = a.loginBtn;
+      document.getElementById('lblTestSound').textContent = a.testSound;
+      document.getElementById('lblSimOrder').textContent = a.simOrder;
+      document.getElementById('lblLogout').textContent = a.logout;
+      document.getElementById('tabLblOrders').textContent = a.tabOrders;
+      document.getElementById('tabLblFleet').textContent = a.tabFleet;
+      document.getElementById('tabLblSpots').textContent = a.tabSpots;
+      document.getElementById('tabLblMembers').textContent = a.tabMembers;
+      document.getElementById('lblOrdersHeading').textContent = a.ordersHeading;
+      document.getElementById('lblAdminMapTitle').textContent = a.mapTitle;
+      document.getElementById('lblAddVanTitle').textContent = a.addVanTitle;
+      document.getElementById('lblUploadDriverPhoto').textContent = a.upDriver;
+      document.getElementById('lblUploadVanPhoto').textContent = a.upVan;
+      document.getElementById('btnSaveVan').textContent = a.saveVan;
+      document.getElementById('newVanPlate').placeholder = a.platePh;
+      document.getElementById('newVanDriver').placeholder = a.driverPh;
+      document.getElementById('lblAddSpotTitle').textContent = a.addSpotTitle;
+      document.getElementById('lblUploadSpotPhoto').textContent = a.upSpot;
+      document.getElementById('btnSaveSpot').textContent = a.saveSpot;
+      document.getElementById('lblSpotsListTitle').textContent = a.spotsList;
+      document.getElementById('newSpotName').placeholder = a.spotPh;
+      document.getElementById('lblAddMemberTitle').textContent = a.addMemberTitle;
+      document.getElementById('btnSaveMember').textContent = a.saveMember;
+      document.getElementById('lblMembersListTitle').textContent = a.membersList;
+      document.getElementById('newMemberName').placeholder = a.memberPh;
+
+      document.getElementById('adminLoginCard').classList.toggle('hidden', state.adminLoggedIn);
+      document.getElementById('adminDashboard').classList.toggle('hidden', !state.adminLoggedIn);
+      updatePendingBadges();
+      if (!state.adminLoggedIn) return;
+
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.atab === state.adminTab;
+        btn.className = active
+          ? 'admin-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm'
+          : 'admin-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
+      });
+      document.getElementById('adminTabOrders').classList.toggle('hidden', state.adminTab !== 'orders');
+      document.getElementById('adminTabFleet').classList.toggle('hidden', state.adminTab !== 'fleet');
+      document.getElementById('adminTabSpots').classList.toggle('hidden', state.adminTab !== 'spots');
+      document.getElementById('adminTabMembers').classList.toggle('hidden', state.adminTab !== 'members');
+
+      const availVans = state.vans.filter(v => v.status === 'available');
+      document.getElementById('adminOrdersList').innerHTML = state.orders.slice().reverse().map(o => {
+        const claimed = Boolean(o.assignedVanId);
+        return `
+          <div class="p-3.5 rounded-2xl border ${claimed ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/60'} flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-slate-900">${o.id}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${claimed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-600 text-white animate-pulse'}">
+                  ${claimed ? `${a.claimed} (${o.assignedVanId})` : a.unclaimed}
+                </span>
+              </div>
+              <div class="text-xs text-slate-700">${o.pickup} → ${o.dropoff}</div>
+              <div class="text-[11px] text-slate-500">${o.phone || '-'} • ${o.createdAt} • <b class="text-slate-900">${o.fare.toLocaleString()} ₭</b></div>
+            </div>
+            ${!claimed ? `
+              <div class="flex items-center gap-2">
+                <select id="assignSel_${o.id}" class="text-xs rounded-xl border border-slate-300 px-2.5 py-2 bg-white">
+                  ${availVans.map(v => `<option value="${v.id}">${v.id} (${v.driver})</option>`).join('')}
+                </select>
+                <button type="button" data-assign-order="${o.id}" class="assign-order-btn px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+                  ${a.assignBtn}
+                </button>
+              </div>
+            ` : ''}
+          </div>`;
+      }).join('');
+
+      document.querySelectorAll('.assign-order-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const order = state.orders.find(x => x.id === btn.dataset.assignOrder);
+          const sel = document.getElementById(`assignSel_${order.id}`);
+          if (order && sel && sel.value) {
+            order.assignedVanId = sel.value;
+            const van = state.vans.find(v => v.id === sel.value);
+            if (van) van.status = 'busy';
+            showToast(`${order.id} → ${sel.value}`);
+            renderAll();
+          }
+        });
+      });
+
+      document.getElementById('adminFleetCards').innerHTML = state.vans.map(v => `
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+          ${v.photo ? `<img src="${v.photo}" class="w-full h-28 object-cover" alt="${v.id}" />` : `<div class="w-full h-16 bg-slate-100 flex items-center justify-center text-xs text-slate-400">${a.noPhoto}</div>`}
+          <div class="p-3 text-xs flex justify-between items-center gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${v.driverPhoto ? `<img src="${v.driverPhoto}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" alt="${v.driver}" />` : `<div class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-bold flex items-center justify-center shrink-0">${v.driver[0] || 'D'}</div>`}
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 truncate">${v.id} • ${v.plate}</div>
+                <div class="text-slate-500 truncate">${v.driver}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full font-semibold shrink-0 ${v.status==='available'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${v.status}</span>
+          </div>
+        </div>`).join('');
+
+      state.vans.forEach(v => {
+        if (!aVanMarkers[v.id]) aVanMarkers[v.id] = L.marker([v.lat, v.lng], { icon: vanIcon(v, v.id) }).addTo(adminMap);
+        else { aVanMarkers[v.id].setLatLng([v.lat, v.lng]); aVanMarkers[v.id].setIcon(vanIcon(v, v.id)); }
+      });
+
+      document.getElementById('adminSpotsList').innerHTML = state.spots.map(s => `
+        <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+          ${s.photo ? `<img src="${s.photo}" class="w-full h-28 object-cover" alt="${s.name}" />` : `<div class="w-full h-16 bg-sky-50 flex items-center justify-center text-xs text-sky-600">${a.noPhoto}</div>`}
+          <div class="p-2.5 text-xs">
+            <div class="font-bold text-slate-900">${s.name}</div>
+            <div class="text-slate-500 font-mono text-[10px]">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</div>
+          </div>
+        </div>`).join('');
+
+      document.getElementById('adminMembersList').innerHTML = state.members.map(m => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs flex justify-between items-center">
+          <div><div class="font-bold text-slate-900">${m.name}</div><div class="text-slate-500">${m.phone}</div></div>
+          <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 font-semibold">${m.role}</span>
+        </div>`).join('');
+    }
+
+    function readImageAsDataURL(fileInput, callback) {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return callback('');
+      const reader = new FileReader();
+      reader.onload = (e) => callback(e.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    function bindPreview(inputId, imgId) {
+      document.getElementById(inputId).addEventListener('change', (e) => {
+        readImageAsDataURL(e.target, (url) => {
+          const img = document.getElementById(imgId);
+          if (url) { img.src = url; img.classList.remove('hidden'); }
+          else { img.classList.add('hidden'); }
+        });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMaps();
+      renderAll();
+      fetchRealRoadRoute();
+      if (window.lucide) lucide.createIcons();
+
+      bindPreview('newDriverPhotoInput', 'previewDriverPhoto');
+      bindPreview('newVanPhotoInput', 'previewVanPhoto');
+      bindPreview('newSpotPhotoInput', 'previewSpotPhoto');
+
+      setInterval(() => {
+        state.vans.forEach(v => {
+          const c = ROAD_CORRIDORS[v.corridor || 0];
+          v.t += 0.02 * v.dir;
+          if (v.t >= 1) { v.t = 1; v.dir = -1; }
+          if (v.t <= 0) { v.t = 0; v.dir = 1; }
+          v.lat = c.aLat + (c.bLat - c.aLat) * v.t;
+          v.lng = c.aLng + (c.bLng - c.aLng) * v.t;
+        });
+        if (!state.showAdmin) syncUserMap();
+        else if (state.adminLoggedIn && state.adminTab === 'fleet') {
+          state.vans.forEach(v => { if (aVanMarkers[v.id]) aVanMarkers[v.id].setLatLng([v.lat, v.lng]); });
         }
+      }, 2500);
 
-        function changeLanguage(lang) {
-            currentLang = lang;
-            const dict = I18N[lang];
+      document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.lang = btn.dataset.lang;
+        renderAll();
+      }));
 
-            document.getElementById('ui-title').innerText = dict.title;
-            document.getElementById('ui-subtitle').innerText = dict.subtitle;
-            document.getElementById('ui-currency-badge').innerText = dict.badge;
-            document.getElementById('ui-date-label').innerText = dict.uiDate;
-            document.getElementById('ui-step1-label').innerText = dict.step1;
-            document.getElementById('ui-mode-daily-title').innerText = dict.daily;
-            document.getElementById('ui-mode-daily-price').innerText = dict.dailyRate;
-            document.getElementById('ui-mode-fixed-title').innerText = dict.fixed;
-            document.getElementById('ui-mode-fixed-price').innerText = dict.fixedRate;
-            document.getElementById('ui-step2-label').innerText = dict.step2;
-            document.getElementById('ui-pax-text').innerText = dict.paxText;
-            document.getElementById('ui-daily-label').innerText = dict.dailyLabel;
-            document.getElementById('ui-daily-warn').innerText = dict.dailyWarn;
-            document.getElementById('ui-chk-kwangsi').innerText = dict.kwangsi;
-            document.getElementById('ui-chk-ting').innerText = dict.ting;
-            document.getElementById('ui-ot-title').innerText = dict.otTitle;
-            document.getElementById('ui-ot-desc').innerText = dict.otDesc;
-            document.getElementById('ui-fixed-label').innerText = dict.fixedLabel;
-            document.getElementById('ui-step4-label').innerText = dict.step4;
-            document.getElementById('cust-name').placeholder = dict.namePlaceholder;
-            document.getElementById('cust-phone').placeholder = dict.phonePlaceholder;
-            document.getElementById('ui-total-text').innerText = dict.totalText;
-            document.getElementById('ui-currency-label').innerText = ` ${dict.currencyLabel}`;
-            document.getElementById('ui-submit-btn').innerText = dict.submitBtn;
+      document.querySelectorAll('.map-layer-btn').forEach(btn => btn.addEventListener('click', () => { setMapTileLayer(btn.dataset.layer); syncUserMap(); }));
 
-            // Update UI Button active status
-            ['th', 'lo', 'en', 'zh'].forEach(l => {
-                const btn = document.getElementById(`lang-${l}`);
-                if (btn) {
-                    if (l === lang) {
-                        btn.className = "px-2 py-1 text-xs rounded-lg font-bold bg-white text-[#074259] transition-all shadow-sm cursor-pointer";
-                    } else {
-                        btn.className = "px-2 py-1 text-xs rounded-lg font-bold bg-[#053243] text-white transition-all cursor-pointer";
-                    }
-                }
+      document.getElementById('myGpsBtn').addEventListener('click', () => {
+        if (!navigator.geolocation) return showToast('GPS unavailable', 'error');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => { state.pickup = { lat: pos.coords.latitude, lng: pos.coords.longitude, customName: I18N[state.lang].myLocName }; state.pickupIdx = -1; fetchRealRoadRoute(); },
+          () => showToast('GPS permission denied', 'error'),
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      });
+
+      document.getElementById('toggleAdminBtn').addEventListener('click', () => {
+        state.showAdmin = !state.showAdmin;
+        document.getElementById('customerView').classList.toggle('hidden', state.showAdmin);
+        document.getElementById('adminView').classList.toggle('hidden', !state.showAdmin);
+        renderAll();
+        setTimeout(() => {
+          if (state.showAdmin && state.adminLoggedIn) adminMap.invalidateSize();
+          else userMap.invalidateSize();
+        }, 80);
+      });
+
+      document.getElementById('pinPickupModeBtn').addEventListener('click', () => { state.pinMode = 'pickup'; renderCustomer(); });
+      document.getElementById('pinDropoffModeBtn').addEventListener('click', () => { state.pinMode = 'dropoff'; renderCustomer(); });
+      document.getElementById('pickupHubSelect').addEventListener('change', (e) => { const idx = parseInt(e.target.value, 10); if (idx >= 0) { state.pickupIdx = idx; state.pickup = { ...HUB_COORDS[idx], customName: null }; fetchRealRoadRoute(); } });
+      document.getElementById('dropoffHubSelect').addEventListener('change', (e) => { const idx = parseInt(e.target.value, 10); if (idx >= 0) { state.dropoffIdx = idx; state.dropoff = { ...HUB_COORDS[idx], customName: null }; fetchRealRoadRoute(); } });
+      document.getElementById('swapPinsBtn').addEventListener('click', () => { const tp = { ...state.pickup }, ti = state.pickupIdx; state.pickup = { ...state.dropoff }; state.pickupIdx = state.dropoffIdx; state.dropoff = tp; state.dropoffIdx = ti; fetchRealRoadRoute(); });
+      document.getElementById('centerMapBtn').addEventListener('click', () => { const r = getActiveRoute(); userMap.fitBounds(L.latLngBounds(r.coords), { padding: [45, 45] }); });
+      document.getElementById('offerMinusBtn').addEventListener('click', () => { state.offerFare = Math.max(50000, (parseInt(document.getElementById('offerFareInput').value, 10) || 150000) - 20000); renderCustomer(); });
+      document.getElementById('offerPlusBtn').addEventListener('click', () => { state.offerFare = (parseInt(document.getElementById('offerFareInput').value, 10) || 150000) + 20000; renderCustomer(); });
+      document.getElementById('offerFareInput').addEventListener('input', (e) => { state.offerFare = parseInt(e.target.value, 10) || 0; });
+
+      document.getElementById('findDriversBtn').addEventListener('click', () => {
+        const t = I18N[state.lang];
+        const offer = parseInt(document.getElementById('offerFareInput').value, 10) || calcFare().rec;
+        const pName = state.pickupIdx >= 0 ? t.hubs[state.pickupIdx] : (state.pickup.customName || t.customPin);
+        const dName = state.dropoffIdx >= 0 ? t.hubs[state.dropoffIdx] : (state.dropoff.customName || t.customPin);
+        const newOrder = {
+          id: 'ORD-' + (1001 + state.orders.length),
+          phone: document.getElementById('passengerPhoneInput').value.trim() || '-',
+          pickup: pName, dropoff: dName, vanClass: state.selectedClassId,
+          fare: offer, assignedVanId: null, createdAt: new Date().toTimeString().slice(0, 5)
+        };
+        state.orders.push(newOrder);
+        notifyNewOrder(newOrder);
+        showToast(t.sentToast);
+        renderAll();
+      });
+
+      document.getElementById('fillDemoAdminBtn').addEventListener('click', () => { document.getElementById('adminEmailInput').value = 'admin@vanflow.la'; document.getElementById('adminPasswordInput').value = 'admin1234'; });
+      document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (document.getElementById('adminEmailInput').value.trim() === 'admin@vanflow.la' && document.getElementById('adminPasswordInput').value.trim() === 'admin1234') {
+          state.adminLoggedIn = true;
+          try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (err) {}
+          renderAll();
+          setTimeout(() => adminMap.invalidateSize(), 100);
+        } else {
+          const err = document.getElementById('adminLoginError'); err.textContent = 'Invalid email or password'; err.classList.remove('hidden');
+        }
+      });
+      document.getElementById('adminLogoutBtn').addEventListener('click', () => { state.adminLoggedIn = false; renderAdmin(); });
+
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.adminTab = btn.dataset.atab;
+          renderAdmin();
+          if (state.adminTab === 'fleet') setTimeout(() => adminMap.invalidateSize(), 80);
+        });
+      });
+
+      document.getElementById('enableSoundBtn').addEventListener('click', () => { playAlertChime(); showToast('🔔 OK', 'info'); });
+      document.getElementById('simulateOrderBtn').addEventListener('click', () => {
+        const sim = { id: 'ORD-' + (1001 + state.orders.length), phone: '020-7711-2233', pickup: I18N[state.lang].hubs[1], dropoff: I18N[state.lang].hubs[0], vanClass: 'vip', fare: 350000, assignedVanId: null, createdAt: new Date().toTimeString().slice(0, 5) };
+        state.orders.push(sim);
+        notifyNewOrder(sim);
+        renderAll();
+      });
+
+      document.getElementById('addVanForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        readImageAsDataURL(document.getElementById('newDriverPhotoInput'), (driverPhotoUrl) => {
+          readImageAsDataURL(document.getElementById('newVanPhotoInput'), (vanPhotoUrl) => {
+            state.vans.push({
+              id: document.getElementById('newVanId').value.trim(),
+              plate: document.getElementById('newVanPlate').value.trim(),
+              driver: document.getElementById('newVanDriver').value.trim(),
+              classId: document.getElementById('newVanClass').value,
+              status: 'available',
+              driverPhoto: driverPhotoUrl,
+              photo: vanPhotoUrl,
+              corridor: 0, t: 0.5, dir: 1, lat: 19.895, lng: 102.148
             });
+            e.target.reset();
+            document.getElementById('previewDriverPhoto').classList.add('hidden');
+            document.getElementById('previewVanPhoto').classList.add('hidden');
+            showToast('Saved!');
+            renderAll();
+          });
+        });
+      });
 
-            const overtimeSelect = document.getElementById('select-overtime');
-            const cachedVal = overtimeSelect.value || "0";
-            overtimeSelect.innerHTML = dict.otOptions.map((opt, i) => `<option value="${i}">${opt}</option>`).join('');
-            overtimeSelect.value = cachedVal;
+      document.getElementById('addSpotForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        readImageAsDataURL(document.getElementById('newSpotPhotoInput'), (photoUrl) => {
+          state.spots.push({
+            id: 'S-' + (state.spots.length + 1),
+            name: document.getElementById('newSpotName').value.trim(),
+            lat: parseFloat(document.getElementById('newSpotLat').value) || 19.8921,
+            lng: parseFloat(document.getElementById('newSpotLng').value) || 102.1356,
+            photo: photoUrl
+          });
+          e.target.reset();
+          document.getElementById('previewSpotPhoto').classList.add('hidden');
+          showToast('Saved!');
+          renderAll();
+        });
+      });
 
-            renderFixedRoutes();
-            setBookingMode(state.bookingMode);
-            checkDateAvailability();
-        }
-
-        function checkDateAvailability() {
-            const dateInput = document.getElementById('booking-date');
-            const msgEl = document.getElementById('date-status-msg');
-            state.travelDate = dateInput.value;
-
-            if (!state.travelDate) {
-                msgEl.classList.add('hidden');
-                return true;
-            }
-
-            if (bookedDates.includes(state.travelDate)) {
-                msgEl.innerText = currentLang === 'lo' ? "❌ ວັນທີນີ້ມີຄົນຈອງເຕັມແລ້ວ ກະລຸນາເລືອກວັນອື່ນ" : I18N[currentLang].alertDateFull;
-                msgEl.className = "text-xs mt-1.5 text-red-600 font-bold block";
-                return false;
-            } else {
-                msgEl.innerText = currentLang === 'lo' ? "✅ ວັນທີນີ້ຍັງຫວ່າງ ສາມາດຈອງໄດ້" : "✅ Available";
-                msgEl.className = "text-xs mt-1.5 text-emerald-600 font-bold block";
-                return true;
-            }
-        }
-
-        function renderFixedRoutes() {
-            const container = document.getElementById('fixed-routes-list');
-            container.innerHTML = DATA_ROUTES.map(route => {
-                const isSelected = state.selectedFixedRouteId === route.id;
-                const borderClass = isSelected ? "border-[#074259] bg-[#074259]/5" : "border-slate-200 bg-white";
-                
-                return `
-                    <button type="button" id="btn-route-${route.id}" onclick="selectFixedRoute('${route.id}')"
-                        class="w-full text-left p-4 border-2 rounded-2xl flex justify-between items-center transition-all duration-150 hover:border-[#074259] cursor-pointer active:scale-[0.99] ${borderClass}">
-                        <div>
-                            <span class="block font-bold text-base text-slate-800">${route.names[currentLang]}</span>
-                            <span class="block text-xs text-slate-400 mt-1">${route.descs[currentLang]}</span>
-                        </div>
-                        <div class="text-right pl-2 flex flex-col items-end">
-                            <span id="price-tag-${route.id}" class="text-base font-bold text-slate-700"></span>
-                            <span class="text-[10px] text-slate-400 mt-0.5">${I18N[currentLang].currency}</span>
-                        </div>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function setBookingMode(mode) {
-            state.bookingMode = mode;
-            const btnDaily = document.getElementById('btn-mode-daily');
-            const btnFixed = document.getElementById('btn-mode-fixed');
-            const secDaily = document.getElementById('section-daily');
-            const secFixed = document.getElementById('section-fixed');
-
-            if (mode === 'daily') {
-                btnDaily.className = "p-4 rounded-2xl border-2 text-left flex flex-col justify-between h-28 transition-all duration-200 border-[#074259] bg-[#074259]/5 cursor-pointer w-full";
-                btnFixed.className = "p-4 rounded-2xl border-2 text-left flex flex-col justify-between h-28 transition-all duration-200 border-slate-200 bg-white cursor-pointer w-full";
-                secDaily.classList.remove('hidden');
-                secFixed.classList.add('hidden');
-            } else {
-                btnFixed.className = "p-4 rounded-2xl border-2 text-left flex flex-col justify-between h-28 transition-all duration-200 border-[#074259] bg-[#074259]/5 cursor-pointer w-full";
-                btnDaily.className = "p-4 rounded-2xl border-2 text-left flex flex-col justify-between h-28 transition-all duration-200 border-slate-200 bg-white cursor-pointer w-full";
-                secFixed.classList.remove('hidden');
-                secDaily.classList.add('hidden');
-            }
-            calculatePrice();
-        }
-
-        function updatePax(amount) {
-            const newPax = state.paxCount + amount;
-            if (newPax >= 1 && newPax <= 15) {
-                state.paxCount = newPax;
-                document.getElementById('pax-display').innerText = state.paxCount;
-                calculatePrice();
-            }
-        }
-
-        function handleDailyConflict(selected) {
-            const kwangsi = document.getElementById('chk-daily-kwangsi');
-            const ting = document.getElementById('chk-daily-ting');
-            if (selected === 'kwangsi' && kwangsi.checked) ting.checked = false;
-            else if (selected === 'ting' && ting.checked) kwangsi.checked = false;
-            calculatePrice();
-        }
-
-        function selectFixedRoute(routeId) {
-            state.selectedFixedRouteId = routeId;
-            DATA_ROUTES.forEach(r => {
-                const btn = document.getElementById(`btn-route-${r.id}`);
-                if (btn) {
-                    if (r.id === routeId) btn.className = "w-full text-left p-4 border-2 rounded-2xl flex justify-between items-center transition-all duration-150 border-[#074259] bg-[#074259]/5 cursor-pointer active:scale-[0.99]";
-                    else btn.className = "w-full text-left p-4 bg-white border-2 border-slate-200 rounded-2xl flex justify-between items-center transition-all duration-150 hover:border-[#074259] cursor-pointer active:scale-[0.99]";
-                }
-            });
-            calculatePrice();
-        }
-
-        function calculatePrice() {
-            DATA_ROUTES.forEach(route => {
-                let currentRoutePrice = route.basePrice;
-                if (route.tiered && state.paxCount >= route.tierThreshold) {
-                    currentRoutePrice = route.tierPrice;
-                }
-                const tag = document.getElementById(`price-tag-${route.id}`);
-                if (tag) tag.innerText = currentRoutePrice.toLocaleString();
-            });
-
-            if (state.bookingMode === 'daily') {
-                const overtimeSelect = document.getElementById('select-overtime');
-                state.overtimeHours = parseInt(overtimeSelect.value) || 0;
-                state.totalPrice = 1300000 + (state.overtimeHours * 200000);
-            } else if (state.bookingMode === 'fixed') {
-                if (!state.selectedFixedRouteId) {
-                    state.totalPrice = 0;
-                } else {
-                    const selectedRoute = DATA_ROUTES.find(r => r.id === state.selectedFixedRouteId);
-                    if (selectedRoute) {
-                        if (selectedRoute.maxPax && state.paxCount > selectedRoute.maxPax) {
-                            state.totalPrice = selectedRoute.basePrice * Math.ceil(state.paxCount / selectedRoute.maxPax);
-                        } else if (selectedRoute.tiered && state.paxCount >= selectedRoute.tierThreshold) {
-                            state.totalPrice = selectedRoute.tierPrice;
-                        } else {
-                            state.totalPrice = selectedRoute.basePrice;
-                        }
-                    }
-                }
-            }
-            document.getElementById('total-price-display').innerText = state.totalPrice.toLocaleString();
-        }
-
-        function toggleAdminPanel() {
-            if (isAdminLoggedIn) {
-                isAdminLoggedIn = false;
-                document.getElementById('admin-controls').classList.add('hidden');
-                document.getElementById('btn-admin-login').innerText = "เข้าสู่ระบบ";
-            } else {
-                const pass = prompt("กรุณากรอกรหัสผ่านผู้ดูแลระบบ:");
-                if (pass === ADMIN_PASSWORD) {
-                    isAdminLoggedIn = true;
-                    document.getElementById('admin-controls').classList.remove('hidden');
-                    document.getElementById('btn-admin-login').innerText = "ออกจากระบบ";
-                } else if (pass !== null) {
-                    openAppModal("❌ รหัสผ่านไม่ถูกต้อง!");
-                }
-            }
-        }
-
-        function setDayStatus(status) {
-            const dateVal = document.getElementById('admin-date-picker').value;
-            if (!dateVal) return openAppModal("กรุณาเลือกวันที่ก่อนบันทึกสถานะ");
-            
-            if (status === false) {
-                if (!bookedDates.includes(dateVal)) bookedDates.push(dateVal);
-            } else {
-                bookedDates = bookedDates.filter(d => d !== dateVal);
-            }
-            localStorage.setItem('van_booked_dates', JSON.stringify(bookedDates));
-            renderAdminLockedDates();
-            checkDateAvailability();
-        }
-
-        function renderAdminLockedDates() {
-            const container = document.getElementById('locked-dates-list');
-            if (bookedDates.length === 0) {
-                container.innerText = "ไม่มีวันที่ถูกบล็อก";
-                return;
-            }
-            container.innerHTML = bookedDates.map(d => `<span class="bg-red-700 px-2 py-0.5 rounded text-white text-[10px] font-mono">${d}</span>`).join(' ');
-        }
-
-        function submitBookingToWhatsApp() {
-            const name = document.getElementById('cust-name').value.trim();
-            const phone = document.getElementById('cust-phone').value.trim();
-            const dict = I18N[currentLang];
-
-            if (!state.travelDate) return openAppModal(dict.alertDateEmpty);
-            if (!checkDateAvailability()) return openAppModal(dict.alertDateFull);
-            if (!name) return openAppModal(dict.alertName);
-            if (!phone) return openAppModal(dict.alertPhone);
-            if (state.bookingMode === 'fixed' && !state.selectedFixedRouteId) return openAppModal(dict.alertRoute);
-
-            if (state.selectedFixedRouteId === 'train_station' && state.paxCount > 6) {
-                openAppModal(dict.alertTrainRule);
-            }
-
-            let detailString = "";
-            if (state.bookingMode === 'daily') {
-                const hasKwangsi = document.getElementById('chk-daily-kwangsi').checked ? "Yes" : "No";
-                const hasTing = document.getElementById('chk-daily-ting').checked ? "Yes" : "No";
-                detailString = `Daily Charter (Kuang Si: ${hasKwangsi} / Pak Ou: ${hasTing}) [OT: ${state.overtimeHours} Hrs]`;
-            } else {
-                const routeObj = DATA_ROUTES.find(r => r.id === state.selectedFixedRouteId);
-                detailString = routeObj ? routeObj.names['en'] : "Fixed Destination";
-            }
-
-            const textPayload = `🇱🇦 *NEW VAN BOOKING ORDER* 🇱🇦\n` +
-                                `----------------------------------------\n` +
-                                `📅 *Travel Date:* ${state.travelDate}\n` +
-                                `👤 *Customer:* ${name}\n` +
-                                `📞 *Contact/WA:* ${phone}\n` +
-                                `👥 *Total Passengers:* ${state.paxCount} Pax\n` +
-                                `🚖 *Service Mode:* ${state.bookingMode === 'daily' ? 'เหมาวัน (Daily)' : 'รายสถานที่ (Point-to-Point)'}\n` +
-                                `🗺️ *Route Detail:* ${detailString}\n` +
-                                `----------------------------------------\n` +
-                                `💰 *Total Estimated Price:* ${state.totalPrice.toLocaleString()} LAK\n` +
-                                `----------------------------------------\n` +
-                                `Sent via Booking System Portal.`;
-
-            const sanitizedNumber = WHATSAPP_NUMBER.replace(/[^0-9]/g, '');
-            const finalUrl = `https://wa.me/${2052241201}?text=${encodeURIComponent(textPayload)}`;
-            
-            window.open(finalUrl, '_blank');
-        }
-    </script>
+      document.getElementById('addMemberForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.members.push({
+          id: 'M-' + (state.members.length + 1),
+          name: document.getElementById('newMemberName').value.trim(),
+          role: document.getElementById('newMemberRole').value,
+          phone: document.getElementById('newMemberPhone').value.trim()
+        });
+        e.target.reset();
+        showToast('Saved!');
+        renderAll();
+      });
+    });
+  </script>
 </body>
 </html>
