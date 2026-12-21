@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -145,18 +147,10 @@
           </div>
           <!-- Admin Mode Actions -->
           <div id="adminHeaderActions" class="hidden items-center gap-2">
-            <button id="btnExportJson" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium text-ivory bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 transition" title="ສົ່ງອອກຂໍ້ມູນ JSON">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span class="hidden md:inline">ສົ່ງອອກ JSON</span>
-            </button>
-            <button id="btnImportJson" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium text-ivory bg-nature-600/90 border border-white/25 rounded-lg hover:bg-nature-600 transition" title="ນຳເຂົ້າຂໍ້ມູນ JSON">
-              <i data-lucide="upload" class="w-4 h-4"></i>
-              <span class="hidden md:inline">ນຳເຂົ້າ JSON</span>
-            </button>
-            <input id="importJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
-            <button id="btnResetData" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-ivory/90 bg-white/10 hover:bg-white/20 rounded-lg transition" title="ຣີເຊັດຂໍ້ມູນຕົວຢ່າງ">
-              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-              <span>ຣີເຊັດ</span>
+            <button id="btnCloudSync" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium text-ivory bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 transition" title="ເຊື່ອມຕໍ່ Firebase Cloud Sync">
+              <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+              <i data-lucide="cloud" class="w-4 h-4"></i>
+              <span class="hidden lg:inline">Cloud Sync</span>
             </button>
             <button id="btnChangePin" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-ivory bg-white/10 hover:bg-white/20 rounded-lg transition" title="ປ່ຽນລະຫັດແອັດມິນ">
               <i data-lucide="key-round" class="w-4 h-4"></i>
@@ -920,6 +914,71 @@
     </div>
   </div>
 
+  <!-- Firebase Cloud Sync Settings Modal -->
+  <div id="cloudSyncModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-ivory-soft">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-ocean-100 text-ocean-700 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Firebase Cloud Sync (ຟຣີ)</h3>
+            <p id="cloudSyncStatusText" class="text-[11px] text-slate-500">ສະຖານະ: ໃຊ້ຂໍ້ມູນສະເພາະເຄື່ອງນີ້ (Local Only)</p>
+          </div>
+        </div>
+        <button type="button" data-close-modal="cloudSyncModal" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="bg-ivory border border-ivory-border rounded-xl p-3 text-slate-600 leading-relaxed space-y-1">
+          <p class="font-semibold text-ocean-900">ເຊື່ອມຕໍ່ຄັ້ງດຽວ ເພື່ອຊິ້ງຄອມ ↔ ມືຖື ແບບ Real-time</p>
+          <p>1. ສ້າງໂປຣເຈັກຟຣີທີ່ <strong>console.firebase.google.com</strong> → ເປີດ <strong>Firestore Database</strong></p>
+          <p>2. ຄັດລອກ <code>firebaseConfig</code> ມາວາງດ້ານລຸ່ມ ແລ້ວກົດ <strong>ບັນທຶກ &amp; ເຊື່ອມຕໍ່</strong></p>
+        </div>
+
+        <div>
+          <label for="cloudRoomId" class="block font-medium text-slate-700 mb-1">ຊື່ຫ້ອງຊິ້ງ (Room ID)</label>
+          <input id="cloudRoomId" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-ocean-500 focus:outline-none" value="sabaidee_van_main" placeholder="sabaidee_van_main" />
+          <p class="text-[11px] text-slate-500 mt-1">ຄອມ ແລະ ມືຖືຕ້ອງໃຊ້ Room ID ດຽວກັນ</p>
+        </div>
+
+        <div>
+          <label for="cloudConfigInput" class="block font-medium text-slate-700 mb-1">ວາງ Firebase Config (JSON ຫຼື <code>const firebaseConfig = {...}</code>)</label>
+          <textarea id="cloudConfigInput" rows="6" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-ocean-500 focus:outline-none" placeholder='{
+  "apiKey": "...",
+  "authDomain": "...",
+  "projectId": "...",
+  "storageBucket": "...",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btnCloudPushNow" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-ocean-800 bg-ocean-50 hover:bg-ocean-100 border border-ocean-200 rounded-lg transition">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+            <span>ສົ່ງຂໍ້ມູນຂຶ້ນ Cloud</span>
+          </button>
+          <button type="button" id="btnCloudPullNow" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-nature-800 bg-nature-50 hover:bg-nature-100 border border-nature-200 rounded-lg transition">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i>
+            <span>ດຶງຂໍ້ມູນຈາກ Cloud</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <button type="button" id="btnCloudDisconnect" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 transition">ຕັດການເຊື່ອມຕໍ່</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="cloudSyncModal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">ປິດ</button>
+            <button type="button" id="btnCloudSaveConnect" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ocean-600 hover:bg-ocean-700 rounded-lg">
+              <i data-lucide="link" class="w-4 h-4"></i>
+              <span>ບັນທຶກ &amp; ເຊື່ອມຕໍ່</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Digital Signature Pad Modal -->
   <div id="signatureModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 p-4 no-print">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
@@ -1517,6 +1576,9 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn('Could not save localStorage:', e);
+      }
+      if (typeof scheduleCloudSync === 'function') {
+        scheduleCloudSync();
       }
     }
 
@@ -3107,80 +3169,6 @@
       closeModal('confirmModal');
     });
 
-    document.getElementById('btnExportJson').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `sabaideevan-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('ສົ່ງອອກໄຟລ໌ JSON ສຳເລັດແລ້ວ', 'success');
-    });
-
-    const importJsonInput = document.getElementById('importJsonFileInput');
-    document.getElementById('btnImportJson').addEventListener('click', () => {
-      importJsonInput.value = '';
-      importJsonInput.click();
-    });
-
-    importJsonInput.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.vans) && !Array.isArray(parsed.bookings) && !parsed.branding)) {
-          showToast('ໄຟລ໌ JSON ບໍ່ຖືກຕ້ອງ ຫຼື ບໍ່ແມ່ນໄຟລ໌ສຳຮອງຂອງລະບົບ', 'error');
-          return;
-        }
-        const defaults = getDefaultState();
-        const merged = {
-          ...defaults,
-          ...parsed,
-          branding: {
-            ...defaults.branding,
-            ...(parsed.branding || {})
-          },
-          vans: Array.isArray(parsed.vans) ? parsed.vans : defaults.vans,
-          drivers: Array.isArray(parsed.drivers) ? parsed.drivers : defaults.drivers,
-          bookings: Array.isArray(parsed.bookings) ? parsed.bookings : defaults.bookings,
-          quotes: Array.isArray(parsed.quotes) ? parsed.quotes : defaults.quotes,
-          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : defaults.transactions
-        };
-        const extras = [];
-        if (merged.branding.logoDataUrl) extras.push('ໂລໂກ້');
-        if (merged.branding.qrDataUrl) extras.push('QR Code');
-        if (merged.branding.signatureDataUrl) extras.push('ລາຍເຊັນ');
-        const extraLabel = extras.length ? ` · ລວມ: ${extras.join(', ')}` : '';
-        const summaryMsg = `ຈະແທນທີ່ຂໍ້ມູນປັດຈຸບັນດ້ວຍ: ງານຈອງ ${merged.bookings.length} ລາຍການ, ລົດຕູ້ ${merged.vans.length} ຄັນ, ໃບສະເໜີລາຄາ ${merged.quotes.length} ໃບ${extraLabel}`;
-
-        askConfirm('ຢືນຢັນການນຳເຂົ້າຂໍ້ມູນ JSON', summaryMsg, () => {
-          state = merged;
-          saveState();
-          renderAll();
-          applyCustomerLanguage();
-          updatePublicCalculator();
-          if (window.lucide) lucide.createIcons();
-          showToast('ນຳເຂົ້າຂໍ້ມູນຈາກໄຟລ໌ JSON ສຳເລັດແລ້ວ', 'success');
-        });
-      } catch (err) {
-        console.warn('Import JSON failed:', err);
-        showToast('ອ່ານໄຟລ໌ JSON ບໍ່ສຳເລັດ — ກະລຸນາກວດສອບໄຟລ໌ອີກຄັ້ງ', 'error');
-      } finally {
-        importJsonInput.value = '';
-      }
-    });
-
-    document.getElementById('btnResetData').addEventListener('click', () => {
-      askConfirm('ຣີເຊັດຂໍ້ມູນຕົວຢ່າງ', 'ຂໍ້ມູນທີ່ແກ້ໄຂທັງໝົດຈະຖືກລ້າງ ແລະ ກັບເປັນຂໍ້ມູນຕົວຢ່າງເລີ່ມຕົ້ນ', () => {
-        state = getDefaultState();
-        saveState();
-        renderAll();
-        showToast('ຣີເຊັດຂໍ້ມູນຕົວຢ່າງແລ້ວ', 'success');
-      });
-    });
-
     document.getElementById('bookingForm').addEventListener('submit', e => {
       e.preventDefault();
       const err = document.getElementById('bookingFormError');
@@ -3922,6 +3910,309 @@
       showToast('ລົບລາຍເຊັນທີ່ບັນທຶກແລ້ວ', 'info');
     });
 
+
+    // =========================================================================
+    // Firebase Firestore Real-Time Cloud Sync (Optional Free Tier)
+    // =========================================================================
+    // If you want EVERY device (including customers) to connect automatically,
+    // paste your firebaseConfig object here instead of null:
+    const HARDCODED_FIREBASE_CONFIG = null;
+    const CLOUD_CFG_STORAGE_KEY = 'sabaidee_firebase_cfg_v1';
+    const CLOUD_ROOM_STORAGE_KEY = 'sabaidee_firebase_room_v1';
+    const CLOUD_COLLECTION = 'sabaidee_sync';
+    const CLIENT_ID = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+
+    let cloudDb = null;
+    let cloudUnsubData = null;
+    let cloudUnsubBrand = null;
+    let cloudPushTimer = null;
+    let isApplyingRemote = false;
+    let cloudStatus = 'local'; // 'local' | 'connecting' | 'live' | 'error'
+
+    function getSavedCloudConfig() {
+      if (HARDCODED_FIREBASE_CONFIG && HARDCODED_FIREBASE_CONFIG.projectId) {
+        return HARDCODED_FIREBASE_CONFIG;
+      }
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.apiKey && parsed.projectId) ? parsed : null;
+      } catch (e) { return null; }
+    }
+
+    function getSavedCloudRoom() {
+      try {
+        const raw = (localStorage.getItem(CLOUD_ROOM_STORAGE_KEY) || '').trim();
+        return raw ? raw.replace(/[^a-zA-Z0-9_-]/g, '_') : 'sabaidee_van_main';
+      } catch (e) { return 'sabaidee_van_main'; }
+    }
+
+    function setCloudStatus(mode, msg) {
+      cloudStatus = mode;
+      const dot = document.getElementById('cloudSyncDot');
+      const txt = document.getElementById('cloudSyncStatusText');
+      if (dot) {
+        dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+          mode === 'live' ? 'bg-nature-400' :
+          mode === 'connecting' ? 'bg-gold-400 animate-pulse' :
+          mode === 'error' ? 'bg-rose-400' :
+          'bg-slate-300'
+        );
+      }
+      if (txt) {
+        const labels = {
+          local: 'ສະຖານະ: ໃຊ້ຂໍ້ມູນສະເພາະເຄື່ອງນີ້ (Local Only)',
+          connecting: 'ສະຖານະ: ກຳລັງເຊື່ອມຕໍ່ Firebase...',
+          live: 'ສະຖານະ: ເຊື່ອມຕໍ່ແລ້ວ · ຊິ້ງ Real-time ✓',
+          error: 'ສະຖານະ: ເຊື່ອມຕໍ່ບໍ່ສຳເລັດ'
+        };
+        txt.textContent = msg || labels[mode] || labels.local;
+      }
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      let s = String(rawText || '').trim();
+      if (!s) throw new Error('ກະລຸນາວາງຂໍ້ມູນ firebaseConfig ກ່ອນ');
+      // Extract object literal if user pasted full `const firebaseConfig = { ... };`
+      const start = s.indexOf('{');
+      const end = s.lastIndexOf('}');
+      if (start === -1 || end === -1 || end <= start) {
+        throw new Error('ບໍ່ພົບຮູບແບບ {...} ໃນ firebaseConfig');
+      }
+      s = s.slice(start, end + 1);
+      // Try strict JSON first
+      try {
+        const obj = JSON.parse(s);
+        if (obj && obj.apiKey && obj.projectId) return obj;
+      } catch (e) {}
+      // Convert JS object literal (unquoted keys / single quotes / trailing commas) to JSON
+      const normalized = s
+        .replace(/\/\/.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+        .replace(/'/g, '"')
+        .replace(/,\s*}/g, '}');
+      const obj = JSON.parse(normalized);
+      if (!obj || !obj.apiKey || !obj.projectId) {
+        throw new Error('ຂໍ້ມູນຕ້ອງມີ apiKey ແລະ projectId');
+      }
+      return obj;
+    }
+
+    function detachCloudListeners() {
+      if (cloudUnsubData) { try { cloudUnsubData(); } catch (e) {} cloudUnsubData = null; }
+      if (cloudUnsubBrand) { try { cloudUnsubBrand(); } catch (e) {} cloudUnsubBrand = null; }
+    }
+
+    function connectFirebaseCloud(cfg, roomId, showFeedback = false) {
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        setCloudStatus('local');
+        return false;
+      }
+      if (typeof firebase === 'undefined' || !firebase.firestore) {
+        setCloudStatus('error', 'ສະຖານະ: ໂຫຼດ Firebase SDK ບໍ່ໄດ້ (ກວດສອບອິນເຕີເນັດ)');
+        return false;
+      }
+      try {
+        detachCloudListeners();
+        setCloudStatus('connecting');
+        const appName = 'sabaidee_cloud_' + cfg.projectId;
+        let app;
+        const existing = firebase.apps.find(a => a.name === appName);
+        if (existing) {
+          app = existing;
+        } else {
+          app = firebase.initializeApp(cfg, appName);
+        }
+        cloudDb = app.firestore();
+        const safeRoom = (roomId || 'sabaidee_van_main').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const dataRef = cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_data');
+        const brandRef = cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_branding');
+
+        cloudUnsubData = dataRef.onSnapshot((snap) => {
+          setCloudStatus('live', `ສະຖານະ: ຊິ້ງ Real-time ✓ (Room: ${safeRoom})`);
+          if (!snap.exists) return;
+          const remote = snap.data();
+          if (!remote || remote.updatedBy === CLIENT_ID) return;
+          isApplyingRemote = true;
+          try {
+            const defaults = getDefaultState();
+            state.vans = Array.isArray(remote.vans) ? remote.vans : (state.vans || defaults.vans);
+            state.drivers = Array.isArray(remote.drivers) ? remote.drivers : (state.drivers || defaults.drivers);
+            state.bookings = Array.isArray(remote.bookings) ? remote.bookings : (state.bookings || defaults.bookings);
+            state.quotes = Array.isArray(remote.quotes) ? remote.quotes : (state.quotes || defaults.quotes);
+            state.transactions = Array.isArray(remote.transactions) ? remote.transactions : (state.transactions || defaults.transactions);
+            if (remote.adminPin) state.adminPin = remote.adminPin;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            renderAll();
+            applyCustomerLanguage();
+          } finally {
+            isApplyingRemote = false;
+          }
+        }, (err) => {
+          console.warn('Firestore data snapshot error:', err);
+          setCloudStatus('error', 'ສະຖານະ: ຜິດພາດ (' + (err.code || err.message) + ')');
+        });
+
+        cloudUnsubBrand = brandRef.onSnapshot((snap) => {
+          if (!snap.exists) return;
+          const remote = snap.data();
+          if (!remote || remote.updatedBy === CLIENT_ID) return;
+          isApplyingRemote = true;
+          try {
+            const defaults = getDefaultState().branding;
+            const { updatedAt, updatedBy, ...brandFields } = remote;
+            state.branding = { ...defaults, ...brandFields };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            renderHeaderBrand();
+            syncQuoteMediaThumbs();
+            if (activePreviewQuoteId) {
+              const aq = state.quotes.find(q => q.id === activePreviewQuoteId);
+              if (aq && !document.getElementById('quotePreviewModal').classList.contains('hidden')) {
+                openQuotePreview(aq);
+              }
+            }
+          } finally {
+            isApplyingRemote = false;
+          }
+        }, (err) => {
+          console.warn('Firestore branding snapshot error:', err);
+        });
+
+        if (showFeedback) {
+          showToast('ເຊື່ອມຕໍ່ Firebase Cloud Sync ສຳເລັດແລ້ວ', 'success');
+        }
+        return true;
+      } catch (err) {
+        console.warn('Firebase init error:', err);
+        setCloudStatus('error', 'ສະຖານະ: ' + (err.message || 'ເຊື່ອມຕໍ່ບໍ່ສຳເລັດ'));
+        if (showFeedback) showToast('ເຊື່ອມຕໍ່ Firebase ບໍ່ສຳເລັດ: ' + (err.message || ''), 'error');
+        return false;
+      }
+    }
+
+    async function pushStateToCloud(showFeedback = false) {
+      if (!cloudDb) {
+        if (showFeedback) showToast('ຍັງບໍ່ໄດ້ເຊື່ອມຕໍ່ Firebase', 'error');
+        return;
+      }
+      const safeRoom = getSavedCloudRoom();
+      const nowIso = new Date().toISOString();
+      try {
+        await Promise.all([
+          cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_data').set({
+            vans: state.vans || [],
+            drivers: state.drivers || [],
+            bookings: state.bookings || [],
+            quotes: state.quotes || [],
+            transactions: state.transactions || [],
+            adminPin: state.adminPin || '1234',
+            updatedAt: nowIso,
+            updatedBy: CLIENT_ID
+          }),
+          cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_branding').set({
+            ...(getBranding()),
+            updatedAt: nowIso,
+            updatedBy: CLIENT_ID
+          })
+        ]);
+        setCloudStatus('live', `ສະຖານະ: ຊິ້ງ Real-time ✓ (Room: ${safeRoom})`);
+        if (showFeedback) showToast('ສົ່ງຂໍ້ມູນຂຶ້ນ Cloud ສຳເລັດແລ້ວ', 'success');
+      } catch (err) {
+        console.warn('Push to cloud failed:', err);
+        setCloudStatus('error', 'ສະຖານະ: ສົ່ງຂໍ້ມູນບໍ່ສຳເລັດ (' + (err.code || err.message) + ')');
+        if (showFeedback) showToast('ສົ່ງຂໍ້ມູນຂຶ້ນ Cloud ບໍ່ສຳເລັດ — ກວດສອບ Firestore Rules', 'error');
+      }
+    }
+
+    async function pullStateFromCloud(showFeedback = false) {
+      if (!cloudDb) {
+        if (showFeedback) showToast('ຍັງບໍ່ໄດ້ເຊື່ອມຕໍ່ Firebase', 'error');
+        return;
+      }
+      const safeRoom = getSavedCloudRoom();
+      try {
+        const [dataSnap, brandSnap] = await Promise.all([
+          cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_data').get(),
+          cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_branding').get()
+        ]);
+        isApplyingRemote = true;
+        try {
+          const defaults = getDefaultState();
+          if (dataSnap.exists) {
+            const d = dataSnap.data();
+            state.vans = Array.isArray(d.vans) ? d.vans : defaults.vans;
+            state.drivers = Array.isArray(d.drivers) ? d.drivers : defaults.drivers;
+            state.bookings = Array.isArray(d.bookings) ? d.bookings : defaults.bookings;
+            state.quotes = Array.isArray(d.quotes) ? d.quotes : defaults.quotes;
+            state.transactions = Array.isArray(d.transactions) ? d.transactions : defaults.transactions;
+            if (d.adminPin) state.adminPin = d.adminPin;
+          }
+          if (brandSnap.exists) {
+            const { updatedAt, updatedBy, ...brandFields } = brandSnap.data();
+            state.branding = { ...defaults.branding, ...brandFields };
+          }
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderAll();
+          applyCustomerLanguage();
+        } finally {
+          isApplyingRemote = false;
+        }
+        setCloudStatus('live', `ສະຖານະ: ຊິ້ງ Real-time ✓ (Room: ${safeRoom})`);
+        if (showFeedback) showToast('ດຶງຂໍ້ມູນຈາກ Cloud ສຳເລັດແລ້ວ', 'success');
+      } catch (err) {
+        console.warn('Pull from cloud failed:', err);
+        setCloudStatus('error', 'ສະຖານະ: ດຶງຂໍ້ມູນບໍ່ສຳເລັດ (' + (err.code || err.message) + ')');
+        if (showFeedback) showToast('ດຶງຂໍ້ມູນຈາກ Cloud ບໍ່ສຳເລັດ', 'error');
+      }
+    }
+
+    function scheduleCloudSync() {
+      if (isApplyingRemote || !cloudDb) return;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => {
+        pushStateToCloud(false);
+      }, 450);
+    }
+
+    document.getElementById('btnCloudSync')?.addEventListener('click', () => {
+      const cfg = getSavedCloudConfig();
+      document.getElementById('cloudRoomId').value = getSavedCloudRoom();
+      document.getElementById('cloudConfigInput').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+      openModal('cloudSyncModal');
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('btnCloudSaveConnect')?.addEventListener('click', async () => {
+      try {
+        const cfg = parseFirebaseConfigInput(document.getElementById('cloudConfigInput').value);
+        const room = (document.getElementById('cloudRoomId').value || 'sabaidee_van_main').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+        try {
+          localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify(cfg));
+          localStorage.setItem(CLOUD_ROOM_STORAGE_KEY, room);
+        } catch (e) {}
+        const ok = connectFirebaseCloud(cfg, room, true);
+        if (ok) {
+          closeModal('cloudSyncModal');
+        }
+      } catch (err) {
+        showToast(err.message || 'firebaseConfig ບໍ່ຖືກຕ້ອງ', 'error');
+      }
+    });
+
+    document.getElementById('btnCloudPushNow')?.addEventListener('click', () => pushStateToCloud(true));
+    document.getElementById('btnCloudPullNow')?.addEventListener('click', () => pullStateFromCloud(true));
+
+    document.getElementById('btnCloudDisconnect')?.addEventListener('click', () => {
+      detachCloudListeners();
+      cloudDb = null;
+      try { localStorage.removeItem(CLOUD_CFG_STORAGE_KEY); } catch (e) {}
+      setCloudStatus('local');
+      closeModal('cloudSyncModal');
+      showToast('ຕັດການເຊື່ອມຕໍ່ Firebase ແລ້ວ (ກັບໄປໃຊ້ຂໍ້ມູນໃນເຄື່ອງ)', 'info');
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       applyAuthModeUI();
       renderAll();
@@ -3929,6 +4220,12 @@
       updatePublicCalculator();
       updatePubReqEstimatedFare();
       switchTab(isAdminLoggedIn ? 'dashboard' : 'availability');
+      const savedCloudCfg = getSavedCloudConfig();
+      if (savedCloudCfg) {
+        connectFirebaseCloud(savedCloudCfg, getSavedCloudRoom(), false);
+      } else {
+        setCloudStatus('local');
+      }
     });
   </script>
 </body>
