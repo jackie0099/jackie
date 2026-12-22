@@ -13,8 +13,6 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -64,23 +62,33 @@
     };
   </script>
   <style>
-    body { font-family: 'Noto Sans Lao', 'Noto Sans Thai', 'Noto Sans SC', 'Montserrat', sans-serif; background-color: #F7F4EA; color: #163034; }
+    body {
+      font-family: 'Noto Sans Lao', 'Noto Sans Thai', 'Noto Sans SC', 'Montserrat', sans-serif;
+      background-color: #F7F4EA;
+      color: #163034;
+    }
     .nav-btn.active { background-color: #cfe9f0; color: #087E9B; font-weight: 600; border-bottom: 2px solid #E0A93E; }
     .leaflet-container { font-family: 'Noto Sans Lao', 'Montserrat', sans-serif; z-index: 1; }
+    /* Heritage Pattern (ลายผ้าทอลายลาว) */
     .ci-pattern-strip {
       height: 6px;
-      background-color: #087E9B;
-      background-image:
-        linear-gradient(135deg, #E0A93E 25%, transparent 25%),
-        linear-gradient(225deg, #E0A93E 25%, transparent 25%),
-        linear-gradient(45deg, #E0A93E 25%, transparent 25%),
-        linear-gradient(315deg, #E0A93E 25%, transparent 25%);
-      background-position: 8px 0, 8px 0, 0 0, 0 0;
-      background-size: 16px 16px;
-      opacity: 0.9;
+      background-color: #065366;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='24' viewBox='0 0 40 24'%3E%3Crect width='40' height='24' fill='%23065366'/%3E%3Cpath d='M0 1 L40 1 M0 23 L40 23' stroke='%23E0A93E' stroke-width='1.5'/%3E%3Cpath d='M20 3 L31 12 L20 21 L9 12 Z' fill='%23E0A93E'/%3E%3Cpath d='M20 6.5 L26.5 12 L20 17.5 L13.5 12 Z' fill='%23087E9B'/%3E%3Cpath d='M20 8.5 L23 12 L20 15.5 L17 12 Z' fill='%23F7F4EA'/%3E%3Ccircle cx='20' cy='12' r='1.3' fill='%23E0A93E'/%3E%3Cpath d='M0 3 L7 12 L0 21 M40 3 L33 12 L40 21' fill='none' stroke='%232FB8C6' stroke-width='1.2'/%3E%3Ccircle cx='4' cy='5' r='1' fill='%23E0A93E'/%3E%3Ccircle cx='36' cy='5' r='1' fill='%23E0A93E'/%3E%3Ccircle cx='4' cy='19' r='1' fill='%23E0A93E'/%3E%3Ccircle cx='36' cy='19' r='1' fill='%23E0A93E'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-size: 14px 6px;
+      opacity: 0.92;
+      background-position: center;
+    }
+    /* Delicate Gold Pattern Line Divider (แบบเส้น) */
+    .ci-pattern-line {
+      height: 20px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='20' viewBox='0 0 48 20'%3E%3Cg fill='none' stroke='%23E0A93E' stroke-width='1' stroke-opacity='0.65'%3E%3Cpath d='M24 2 L33 10 L24 18 L15 10 Z'/%3E%3Cpath d='M24 5.5 C26 8 26.5 8.5 29 10 C26.5 11.5 26 12 24 14.5 C22 12 21.5 11.5 19 10 C21.5 8.5 22 8 24 5.5 Z' fill='%23E0A93E' fill-opacity='0.18'/%3E%3Ccircle cx='24' cy='10' r='1.3' fill='%23E0A93E' stroke='none'/%3E%3Cpath d='M0 10 L14 10 M34 10 L48 10' stroke-opacity='0.45'/%3E%3Ccircle cx='7' cy='10' r='1.2' fill='%23E0A93E' fill-opacity='0.5' stroke='none'/%3E%3Ccircle cx='41' cy='10' r='1.2' fill='%23E0A93E' fill-opacity='0.5' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-position: center;
+      background-size: 48px 20px;
     }
     .ci-header-bg {
-      background: linear-gradient(135deg, #054f62 0%, #087E9B 60%, #2FB8C6 100%);
+      background: linear-gradient(135deg, #054f62 0%, #087E9B 58%, #2FB8C6 100%);
     }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -147,10 +155,10 @@
           </div>
           <!-- Admin Mode Actions -->
           <div id="adminHeaderActions" class="hidden items-center gap-2">
-            <button id="btnCloudSync" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium text-ivory bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 transition" title="ເຊື່ອມຕໍ່ Firebase Cloud Sync">
+            <button id="btnCloudSync" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium text-ivory bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 transition" title="ຊິ້ງຂໍ້ມູນຜ່ານ Google Sheets (ຟຣີ)">
               <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
               <i data-lucide="cloud" class="w-4 h-4"></i>
-              <span class="hidden lg:inline">Cloud Sync</span>
+              <span class="hidden lg:inline">Google Sheets</span>
             </button>
             <button id="btnChangePin" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-ivory bg-white/10 hover:bg-white/20 rounded-lg transition" title="ປ່ຽນລະຫັດແອັດມິນ">
               <i data-lucide="key-round" class="w-4 h-4"></i>
@@ -215,6 +223,14 @@
     <!-- PUBLIC VIEW: VAN AVAILABILITY FOR CUSTOMERS -->
     <section id="tab-availability" class="tab-panel space-y-5">
       <div class="ci-header-bg rounded-2xl p-6 text-white shadow-sm relative overflow-hidden">
+        <!-- Subtle Golden Temple Roofline & Mekong Wave Elements -->
+        <svg viewBox="0 0 600 120" class="pointer-events-none select-none absolute -right-4 bottom-0 w-64 sm:w-80 h-auto opacity-10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M120 98 L160 88 L205 68 L235 48 L250 18 L265 48 L295 68 L340 88 L380 98" stroke="#E0A93E" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M180 98 L215 76 L250 38 L285 76 L320 98" stroke="#E0A93E" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M350 98 L390 80 L420 55 L435 32 L450 55 L480 80 L520 98" stroke="#E0A93E" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M30 105 C140 88 260 116 390 96 C470 84 540 94 600 88" stroke="#2FB8C6" stroke-width="4" stroke-linecap="round"/>
+          <path d="M0 115 C150 102 290 122 440 106 C510 98 560 104 600 100" stroke="#F7F4EA" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
         <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gold-500/20 text-gold-200 border border-gold-400/40 mb-2">
@@ -914,16 +930,16 @@
     </div>
   </div>
 
-  <!-- Firebase Cloud Sync Settings Modal -->
+  <!-- Google Sheets Free Sync Modal -->
   <div id="cloudSyncModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 p-4 no-print">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-ivory-soft">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-ocean-100 text-ocean-700 flex items-center justify-center shrink-0">
-            <i data-lucide="cloud" class="w-5 h-5"></i>
+          <div class="w-9 h-9 rounded-xl bg-nature-100 text-nature-700 flex items-center justify-center shrink-0">
+            <i data-lucide="sheet" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold text-slate-900">Firebase Cloud Sync (ຟຣີ)</h3>
+            <h3 class="text-base font-bold text-slate-900">ຊິ້ງຂໍ້ມູນຜ່ານ Google Sheets (ຟຣີ 100%)</h3>
             <p id="cloudSyncStatusText" class="text-[11px] text-slate-500">ສະຖານະ: ໃຊ້ຂໍ້ມູນສະເພາະເຄື່ອງນີ້ (Local Only)</p>
           </div>
         </div>
@@ -931,39 +947,35 @@
       </div>
       <div class="p-5 space-y-4 text-xs">
         <div class="bg-ivory border border-ivory-border rounded-xl p-3 text-slate-600 leading-relaxed space-y-1">
-          <p class="font-semibold text-ocean-900">ເຊື່ອມຕໍ່ຄັ້ງດຽວ ເພື່ອຊິ້ງຄອມ ↔ ມືຖື ແບບ Real-time</p>
-          <p>1. ສ້າງໂປຣເຈັກຟຣີທີ່ <strong>console.firebase.google.com</strong> → ເປີດ <strong>Firestore Database</strong></p>
-          <p>2. ຄັດລອກ <code>firebaseConfig</code> ມາວາງດ້ານລຸ່ມ ແລ້ວກົດ <strong>ບັນທຶກ &amp; ເຊື່ອມຕໍ່</strong></p>
+          <p class="font-semibold text-ocean-900">ເກັບທັງໂລໂກ້, QR Code, ລາຍເຊັນ ແລະ ຄິວຈອງທັງໝົດຟຣີ</p>
+          <p>1. ສ້າງ Google Sheet ໃໝ່ → ເມນູ <strong>Extensions → Apps Script</strong></p>
+          <p>2. ວາງໂຄ້ດ Apps Script (ກົດປຸ່ມຄັດລອກດ້ານລຸ່ມ) → ກົດ <strong>Deploy → Web app</strong> (Anyone)</p>
+          <p>3. ຄັດລອກລິ້ງ <code>https://script.google.com/macros/s/.../exec</code> ມາວາງແລ້ວກົດ <strong>ບັນທຶກ &amp; ເຊື່ອມຕໍ່</strong></p>
         </div>
 
         <div>
-          <label for="cloudRoomId" class="block font-medium text-slate-700 mb-1">ຊື່ຫ້ອງຊິ້ງ (Room ID)</label>
-          <input id="cloudRoomId" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-ocean-500 focus:outline-none" value="sabaidee_van_main" placeholder="sabaidee_van_main" />
-          <p class="text-[11px] text-slate-500 mt-1">ຄອມ ແລະ ມືຖືຕ້ອງໃຊ້ Room ID ດຽວກັນ</p>
-        </div>
-
-        <div>
-          <label for="cloudConfigInput" class="block font-medium text-slate-700 mb-1">ວາງ Firebase Config (JSON ຫຼື <code>const firebaseConfig = {...}</code>)</label>
-          <textarea id="cloudConfigInput" rows="6" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-ocean-500 focus:outline-none" placeholder='{
-  "apiKey": "...",
-  "authDomain": "...",
-  "projectId": "...",
-  "storageBucket": "...",
-  "messagingSenderId": "...",
-  "appId": "..."
-}'></textarea>
+          <div class="flex items-center justify-between mb-1">
+            <label for="sheetsUrlInput" class="font-medium text-slate-700">ລິ້ງ Google Apps Script Web App URL</label>
+            <button type="button" id="btnCopyAppsScript" class="text-[11px] font-semibold text-ocean-700 hover:text-ocean-900 inline-flex items-center gap-1">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>ຄັດລອກໂຄ້ດ Apps Script</span>
+            </button>
+          </div>
+          <input id="sheetsUrlInput" type="url" class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-ocean-500 focus:outline-none" placeholder="https://script.google.com/macros/s/.../exec" />
         </div>
 
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="btnCloudPushNow" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-ocean-800 bg-ocean-50 hover:bg-ocean-100 border border-ocean-200 rounded-lg transition">
             <i data-lucide="cloud-upload" class="w-4 h-4"></i>
-            <span>ສົ່ງຂໍ້ມູນຂຶ້ນ Cloud</span>
+            <span>ສົ່ງຂໍ້ມູນຂຶ້ນ Sheet</span>
           </button>
           <button type="button" id="btnCloudPullNow" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-nature-800 bg-nature-50 hover:bg-nature-100 border border-nature-200 rounded-lg transition">
             <i data-lucide="cloud-download" class="w-4 h-4"></i>
-            <span>ດຶງຂໍ້ມູນຈາກ Cloud</span>
+            <span>ດຶງຂໍ້ມູນຈາກ Sheet</span>
           </button>
         </div>
+
+        <p class="text-[11px] text-slate-500">* ຫຼັງເຊື່ອມຕໍ່ແລ້ວ ເວລາແກ້ໄຂຂໍ້ມູນ ຫຼື ອັບໂຫຼດໂລໂກ້ ລະບົບຈະບັນທຶກຂຶ້ນ Google Sheet ອັດຕະໂນມັດ ແລະ ດຶງອັບເດດທຸກ 15 ວິນາທີ</p>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
           <button type="button" id="btnCloudDisconnect" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 transition">ຕັດການເຊື່ອມຕໍ່</button>
@@ -3912,44 +3924,95 @@
 
 
     // =========================================================================
-    // Firebase Firestore Real-Time Cloud Sync (Optional Free Tier)
+    // Google Sheets Free Cloud Sync (Apps Script Web App + Auto-Chunking)
     // =========================================================================
-    // If you want EVERY device (including customers) to connect automatically,
-    // paste your firebaseConfig object here instead of null:
-    const HARDCODED_FIREBASE_CONFIG = null;
-    const CLOUD_CFG_STORAGE_KEY = 'sabaidee_firebase_cfg_v1';
-    const CLOUD_ROOM_STORAGE_KEY = 'sabaidee_firebase_room_v1';
-    const CLOUD_COLLECTION = 'sabaidee_sync';
+    // If you want EVERY device (including customers) to sync automatically
+    // without pasting the URL, paste your Web App URL here:
+    const HARDCODED_SHEETS_SYNC_URL = 'https://script.google.com/macros/s/AKfycbx7XRWMDF09F435sT2FynzSKMYmArp-gDeZKWTKL4CIqOj3SlN8lI99pBHmV1gnn7_p/exec';
+    const SHEETS_URL_STORAGE_KEY = 'sabaidee_sheets_url_v1';
+    const SHEETS_POLL_MS = 15000;
     const CLIENT_ID = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
 
-    let cloudDb = null;
-    let cloudUnsubData = null;
-    let cloudUnsubBrand = null;
-    let cloudPushTimer = null;
-    let isApplyingRemote = false;
-    let cloudStatus = 'local'; // 'local' | 'connecting' | 'live' | 'error'
+    const APPS_SCRIPT_TEMPLATE = `const SHEET_NAME = 'SabaideeSync';
+const CHUNK_SIZE = 40000;
 
-    function getSavedCloudConfig() {
-      if (HARDCODED_FIREBASE_CONFIG && HARDCODED_FIREBASE_CONFIG.projectId) {
-        return HARDCODED_FIREBASE_CONFIG;
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.getRange('A1:C1').setValues([['JSON_CHUNK', 'UPDATED_AT', 'UPDATED_BY']]);
+  }
+  return sh;
+}
+
+function doGet() {
+  const sh = getOrCreateSheet();
+  const lastRow = sh.getLastRow();
+  let payload = '';
+  let updatedAt = '';
+  let updatedBy = '';
+  if (lastRow >= 2) {
+    const meta = sh.getRange('B1:C1').getValues()[0];
+    updatedAt = meta[0] || '';
+    updatedBy = meta[1] || '';
+    const rows = sh.getRange(2, 1, lastRow - 1, 1).getValues();
+    payload = rows.map(r => String(r[0] || '')).join('');
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, updatedAt, updatedBy, payload }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const body = JSON.parse(e.postData.contents || '{}');
+    const payload = String(body.payload || '');
+    const updatedAt = body.updatedAt || new Date().toISOString();
+    const updatedBy = body.updatedBy || '';
+    const sh = getOrCreateSheet();
+    const oldLast = sh.getLastRow();
+    if (oldLast >= 2) {
+      sh.getRange(2, 1, oldLast - 1, 1).clearContent();
+    }
+    const chunks = [];
+    for (let i = 0; i < payload.length; i += CHUNK_SIZE) {
+      chunks.push([payload.slice(i, i + CHUNK_SIZE)]);
+    }
+    if (chunks.length > 0) {
+      sh.getRange(2, 1, chunks.length, 1).setValues(chunks);
+    }
+    sh.getRange('A1:C1').setValues([['JSON_CHUNK', updatedAt, updatedBy]]);
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, updatedAt, chunks: chunks.length }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}`;
+
+    let sheetsSyncTimer = null;
+    let sheetsPollTimer = null;
+    let isApplyingRemote = false;
+    let lastSyncedStamp = '';
+
+    function getSavedSheetsUrl() {
+      if (HARDCODED_SHEETS_SYNC_URL && HARDCODED_SHEETS_SYNC_URL.startsWith('http')) {
+        return HARDCODED_SHEETS_SYNC_URL.trim();
       }
       try {
-        const raw = localStorage.getItem(CLOUD_CFG_STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return (parsed && parsed.apiKey && parsed.projectId) ? parsed : null;
-      } catch (e) { return null; }
-    }
-
-    function getSavedCloudRoom() {
-      try {
-        const raw = (localStorage.getItem(CLOUD_ROOM_STORAGE_KEY) || '').trim();
-        return raw ? raw.replace(/[^a-zA-Z0-9_-]/g, '_') : 'sabaidee_van_main';
-      } catch (e) { return 'sabaidee_van_main'; }
+        const raw = (localStorage.getItem(SHEETS_URL_STORAGE_KEY) || '').trim();
+        return raw.startsWith('https://script.google.com/') ? raw : '';
+      } catch (e) { return ''; }
     }
 
     function setCloudStatus(mode, msg) {
-      cloudStatus = mode;
       const dot = document.getElementById('cloudSyncDot');
       const txt = document.getElementById('cloudSyncStatusText');
       if (dot) {
@@ -3963,254 +4026,170 @@
       if (txt) {
         const labels = {
           local: 'ສະຖານະ: ໃຊ້ຂໍ້ມູນສະເພາະເຄື່ອງນີ້ (Local Only)',
-          connecting: 'ສະຖານະ: ກຳລັງເຊື່ອມຕໍ່ Firebase...',
-          live: 'ສະຖານະ: ເຊື່ອມຕໍ່ແລ້ວ · ຊິ້ງ Real-time ✓',
-          error: 'ສະຖານະ: ເຊື່ອມຕໍ່ບໍ່ສຳເລັດ'
+          connecting: 'ສະຖານະ: ກຳລັງຊິ້ງກັບ Google Sheets...',
+          live: 'ສະຖານະ: ເຊື່ອມຕໍ່ Google Sheets ແລ້ວ ✓',
+          error: 'ສະຖານະ: ເຊື່ອມຕໍ່ Google Sheets ບໍ່ສຳເລັດ'
         };
         txt.textContent = msg || labels[mode] || labels.local;
       }
     }
 
-    function parseFirebaseConfigInput(rawText) {
-      let s = String(rawText || '').trim();
-      if (!s) throw new Error('ກະລຸນາວາງຂໍ້ມູນ firebaseConfig ກ່ອນ');
-      // Extract object literal if user pasted full `const firebaseConfig = { ... };`
-      const start = s.indexOf('{');
-      const end = s.lastIndexOf('}');
-      if (start === -1 || end === -1 || end <= start) {
-        throw new Error('ບໍ່ພົບຮູບແບບ {...} ໃນ firebaseConfig');
-      }
-      s = s.slice(start, end + 1);
-      // Try strict JSON first
-      try {
-        const obj = JSON.parse(s);
-        if (obj && obj.apiKey && obj.projectId) return obj;
-      } catch (e) {}
-      // Convert JS object literal (unquoted keys / single quotes / trailing commas) to JSON
-      const normalized = s
-        .replace(/\/\/.*$/gm, '')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-        .replace(/'/g, '"')
-        .replace(/,\s*}/g, '}');
-      const obj = JSON.parse(normalized);
-      if (!obj || !obj.apiKey || !obj.projectId) {
-        throw new Error('ຂໍ້ມູນຕ້ອງມີ apiKey ແລະ projectId');
-      }
-      return obj;
-    }
-
-    function detachCloudListeners() {
-      if (cloudUnsubData) { try { cloudUnsubData(); } catch (e) {} cloudUnsubData = null; }
-      if (cloudUnsubBrand) { try { cloudUnsubBrand(); } catch (e) {} cloudUnsubBrand = null; }
-    }
-
-    function connectFirebaseCloud(cfg, roomId, showFeedback = false) {
-      if (!cfg || !cfg.apiKey || !cfg.projectId) {
-        setCloudStatus('local');
-        return false;
-      }
-      if (typeof firebase === 'undefined' || !firebase.firestore) {
-        setCloudStatus('error', 'ສະຖານະ: ໂຫຼດ Firebase SDK ບໍ່ໄດ້ (ກວດສອບອິນເຕີເນັດ)');
-        return false;
-      }
-      try {
-        detachCloudListeners();
-        setCloudStatus('connecting');
-        const appName = 'sabaidee_cloud_' + cfg.projectId;
-        let app;
-        const existing = firebase.apps.find(a => a.name === appName);
-        if (existing) {
-          app = existing;
-        } else {
-          app = firebase.initializeApp(cfg, appName);
+    function applyMergedRemoteState(parsed) {
+      const defaults = getDefaultState();
+      state = {
+        ...defaults,
+        ...parsed,
+        branding: {
+          ...defaults.branding,
+          ...(parsed.branding || {})
+        },
+        vans: Array.isArray(parsed.vans) ? parsed.vans : defaults.vans,
+        drivers: Array.isArray(parsed.drivers) ? parsed.drivers : defaults.drivers,
+        bookings: Array.isArray(parsed.bookings) ? parsed.bookings : defaults.bookings,
+        quotes: Array.isArray(parsed.quotes) ? parsed.quotes : defaults.quotes,
+        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : defaults.transactions
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      renderAll();
+      applyCustomerLanguage();
+      if (activePreviewQuoteId) {
+        const aq = state.quotes.find(q => q.id === activePreviewQuoteId);
+        if (aq && !document.getElementById('quotePreviewModal').classList.contains('hidden')) {
+          openQuotePreview(aq);
         }
-        cloudDb = app.firestore();
-        const safeRoom = (roomId || 'sabaidee_van_main').replace(/[^a-zA-Z0-9_-]/g, '_');
-        const dataRef = cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_data');
-        const brandRef = cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_branding');
-
-        cloudUnsubData = dataRef.onSnapshot((snap) => {
-          setCloudStatus('live', `ສະຖານະ: ຊິ້ງ Real-time ✓ (Room: ${safeRoom})`);
-          if (!snap.exists) return;
-          const remote = snap.data();
-          if (!remote || remote.updatedBy === CLIENT_ID) return;
-          isApplyingRemote = true;
-          try {
-            const defaults = getDefaultState();
-            state.vans = Array.isArray(remote.vans) ? remote.vans : (state.vans || defaults.vans);
-            state.drivers = Array.isArray(remote.drivers) ? remote.drivers : (state.drivers || defaults.drivers);
-            state.bookings = Array.isArray(remote.bookings) ? remote.bookings : (state.bookings || defaults.bookings);
-            state.quotes = Array.isArray(remote.quotes) ? remote.quotes : (state.quotes || defaults.quotes);
-            state.transactions = Array.isArray(remote.transactions) ? remote.transactions : (state.transactions || defaults.transactions);
-            if (remote.adminPin) state.adminPin = remote.adminPin;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-            renderAll();
-            applyCustomerLanguage();
-          } finally {
-            isApplyingRemote = false;
-          }
-        }, (err) => {
-          console.warn('Firestore data snapshot error:', err);
-          setCloudStatus('error', 'ສະຖານະ: ຜິດພາດ (' + (err.code || err.message) + ')');
-        });
-
-        cloudUnsubBrand = brandRef.onSnapshot((snap) => {
-          if (!snap.exists) return;
-          const remote = snap.data();
-          if (!remote || remote.updatedBy === CLIENT_ID) return;
-          isApplyingRemote = true;
-          try {
-            const defaults = getDefaultState().branding;
-            const { updatedAt, updatedBy, ...brandFields } = remote;
-            state.branding = { ...defaults, ...brandFields };
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-            renderHeaderBrand();
-            syncQuoteMediaThumbs();
-            if (activePreviewQuoteId) {
-              const aq = state.quotes.find(q => q.id === activePreviewQuoteId);
-              if (aq && !document.getElementById('quotePreviewModal').classList.contains('hidden')) {
-                openQuotePreview(aq);
-              }
-            }
-          } finally {
-            isApplyingRemote = false;
-          }
-        }, (err) => {
-          console.warn('Firestore branding snapshot error:', err);
-        });
-
-        if (showFeedback) {
-          showToast('ເຊື່ອມຕໍ່ Firebase Cloud Sync ສຳເລັດແລ້ວ', 'success');
-        }
-        return true;
-      } catch (err) {
-        console.warn('Firebase init error:', err);
-        setCloudStatus('error', 'ສະຖານະ: ' + (err.message || 'ເຊື່ອມຕໍ່ບໍ່ສຳເລັດ'));
-        if (showFeedback) showToast('ເຊື່ອມຕໍ່ Firebase ບໍ່ສຳເລັດ: ' + (err.message || ''), 'error');
-        return false;
       }
     }
 
-    async function pushStateToCloud(showFeedback = false) {
-      if (!cloudDb) {
-        if (showFeedback) showToast('ຍັງບໍ່ໄດ້ເຊື່ອມຕໍ່ Firebase', 'error');
-        return;
+    async function pushStateToSheets(showFeedback = false) {
+      const url = getSavedSheetsUrl();
+      if (!url) {
+        if (showFeedback) showToast('ກະລຸນາວາງລິ້ງ Google Apps Script ກ່ອນ', 'error');
+        return false;
       }
-      const safeRoom = getSavedCloudRoom();
       const nowIso = new Date().toISOString();
       try {
-        await Promise.all([
-          cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_data').set({
-            vans: state.vans || [],
-            drivers: state.drivers || [],
-            bookings: state.bookings || [],
-            quotes: state.quotes || [],
-            transactions: state.transactions || [],
-            adminPin: state.adminPin || '1234',
-            updatedAt: nowIso,
-            updatedBy: CLIENT_ID
-          }),
-          cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_branding').set({
-            ...(getBranding()),
-            updatedAt: nowIso,
-            updatedBy: CLIENT_ID
-          })
-        ]);
-        setCloudStatus('live', `ສະຖານະ: ຊິ້ງ Real-time ✓ (Room: ${safeRoom})`);
-        if (showFeedback) showToast('ສົ່ງຂໍ້ມູນຂຶ້ນ Cloud ສຳເລັດແລ້ວ', 'success');
+        setCloudStatus('connecting', 'ສະຖານະ: ກຳລັງສົ່ງຂໍ້ມູນຂຶ້ນ Google Sheets...');
+        const payload = JSON.stringify(state);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ payload, updatedAt: nowIso, updatedBy: CLIENT_ID })
+        });
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || 'ບັນທຶກບໍ່ສຳເລັດ');
+        lastSyncedStamp = data.updatedAt || nowIso;
+        setCloudStatus('live', 'ສະຖານະ: ຊິ້ງ Google Sheets ແລ້ວ ✓');
+        if (showFeedback) showToast('ສົ່ງຂໍ້ມູນ + ໂລໂກ້ຂຶ້ນ Google Sheet ສຳເລັດແລ້ວ', 'success');
+        return true;
       } catch (err) {
-        console.warn('Push to cloud failed:', err);
-        setCloudStatus('error', 'ສະຖານະ: ສົ່ງຂໍ້ມູນບໍ່ສຳເລັດ (' + (err.code || err.message) + ')');
-        if (showFeedback) showToast('ສົ່ງຂໍ້ມູນຂຶ້ນ Cloud ບໍ່ສຳເລັດ — ກວດສອບ Firestore Rules', 'error');
+        console.warn('Sheets push failed:', err);
+        setCloudStatus('error', 'ສະຖານະ: ສົ່ງຂໍ້ມູນຂຶ້ນ Sheet ບໍ່ສຳເລັດ');
+        if (showFeedback) showToast('ສົ່ງຂໍ້ມູນບໍ່ສຳເລັດ — ກວດສອບລິ້ງ Web App (Anyone)', 'error');
+        return false;
       }
     }
 
-    async function pullStateFromCloud(showFeedback = false) {
-      if (!cloudDb) {
-        if (showFeedback) showToast('ຍັງບໍ່ໄດ້ເຊື່ອມຕໍ່ Firebase', 'error');
-        return;
+    async function pullStateFromSheets(showFeedback = false, silent = false) {
+      const url = getSavedSheetsUrl();
+      if (!url) {
+        if (showFeedback) showToast('ກະລຸນາວາງລິ້ງ Google Apps Script ກ່ອນ', 'error');
+        return false;
       }
-      const safeRoom = getSavedCloudRoom();
       try {
-        const [dataSnap, brandSnap] = await Promise.all([
-          cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_data').get(),
-          cloudDb.collection(CLOUD_COLLECTION).doc(safeRoom + '_branding').get()
-        ]);
-        isApplyingRemote = true;
-        try {
-          const defaults = getDefaultState();
-          if (dataSnap.exists) {
-            const d = dataSnap.data();
-            state.vans = Array.isArray(d.vans) ? d.vans : defaults.vans;
-            state.drivers = Array.isArray(d.drivers) ? d.drivers : defaults.drivers;
-            state.bookings = Array.isArray(d.bookings) ? d.bookings : defaults.bookings;
-            state.quotes = Array.isArray(d.quotes) ? d.quotes : defaults.quotes;
-            state.transactions = Array.isArray(d.transactions) ? d.transactions : defaults.transactions;
-            if (d.adminPin) state.adminPin = d.adminPin;
-          }
-          if (brandSnap.exists) {
-            const { updatedAt, updatedBy, ...brandFields } = brandSnap.data();
-            state.branding = { ...defaults.branding, ...brandFields };
-          }
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          renderAll();
-          applyCustomerLanguage();
-        } finally {
-          isApplyingRemote = false;
+        if (!silent) setCloudStatus('connecting', 'ສະຖານະ: ກຳລັງດຶງຂໍ້ມູນຈາກ Google Sheets...');
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), {
+          method: 'GET'
+        });
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || 'ດຶງຂໍ້ມູນບໍ່ສຳເລັດ');
+
+        if (!data.payload) {
+          setCloudStatus('live', 'ສະຖານະ: ເຊື່ອມຕໍ່ແລ້ວ (Sheet ຍັງວ່າງ)');
+          if (showFeedback) showToast('Sheet ຍັງວ່າງ — ກົດ "ສົ່ງຂໍ້ມູນຂຶ້ນ Sheet" ໄດ້ເລີຍ', 'info');
+          return true;
         }
-        setCloudStatus('live', `ສະຖານະ: ຊິ້ງ Real-time ✓ (Room: ${safeRoom})`);
-        if (showFeedback) showToast('ດຶງຂໍ້ມູນຈາກ Cloud ສຳເລັດແລ້ວ', 'success');
+        if (silent && (data.updatedBy === CLIENT_ID || (data.updatedAt && data.updatedAt === lastSyncedStamp))) {
+          setCloudStatus('live', 'ສະຖານະ: ຊິ້ງ Google Sheets ແລ້ວ ✓');
+          return true;
+        }
+
+        const parsed = JSON.parse(data.payload);
+        if (parsed && typeof parsed === 'object') {
+          isApplyingRemote = true;
+          try {
+            applyMergedRemoteState(parsed);
+          } finally {
+            isApplyingRemote = false;
+          }
+          lastSyncedStamp = data.updatedAt || '';
+        }
+        setCloudStatus('live', 'ສະຖານະ: ຊິ້ງ Google Sheets ແລ້ວ ✓');
+        if (showFeedback) showToast('ດຶງຂໍ້ມູນ + ໂລໂກ້ຈາກ Google Sheet ສຳເລັດແລ້ວ', 'success');
+        return true;
       } catch (err) {
-        console.warn('Pull from cloud failed:', err);
-        setCloudStatus('error', 'ສະຖານະ: ດຶງຂໍ້ມູນບໍ່ສຳເລັດ (' + (err.code || err.message) + ')');
-        if (showFeedback) showToast('ດຶງຂໍ້ມູນຈາກ Cloud ບໍ່ສຳເລັດ', 'error');
+        console.warn('Sheets pull failed:', err);
+        setCloudStatus('error', 'ສະຖານະ: ດຶງຂໍ້ມູນຈາກ Sheet ບໍ່ສຳເລັດ');
+        if (showFeedback) showToast('ດຶງຂໍ້ມູນບໍ່ສຳເລັດ — ກວດສອບລິ້ງ Web App (Anyone)', 'error');
+        return false;
       }
+    }
+
+    function startSheetsPolling() {
+      if (sheetsPollTimer) clearInterval(sheetsPollTimer);
+      sheetsPollTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (!getSavedSheetsUrl()) return;
+        pullStateFromSheets(false, true);
+      }, SHEETS_POLL_MS);
     }
 
     function scheduleCloudSync() {
-      if (isApplyingRemote || !cloudDb) return;
-      clearTimeout(cloudPushTimer);
-      cloudPushTimer = setTimeout(() => {
-        pushStateToCloud(false);
-      }, 450);
+      if (isApplyingRemote || !getSavedSheetsUrl()) return;
+      clearTimeout(sheetsSyncTimer);
+      sheetsSyncTimer = setTimeout(() => {
+        pushStateToSheets(false);
+      }, 650);
     }
 
     document.getElementById('btnCloudSync')?.addEventListener('click', () => {
-      const cfg = getSavedCloudConfig();
-      document.getElementById('cloudRoomId').value = getSavedCloudRoom();
-      document.getElementById('cloudConfigInput').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+      const inp = document.getElementById('sheetsUrlInput');
+      if (inp) inp.value = getSavedSheetsUrl();
       openModal('cloudSyncModal');
       if (window.lucide) lucide.createIcons();
     });
 
-    document.getElementById('btnCloudSaveConnect')?.addEventListener('click', async () => {
+    document.getElementById('btnCopyAppsScript')?.addEventListener('click', async () => {
       try {
-        const cfg = parseFirebaseConfigInput(document.getElementById('cloudConfigInput').value);
-        const room = (document.getElementById('cloudRoomId').value || 'sabaidee_van_main').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-        try {
-          localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify(cfg));
-          localStorage.setItem(CLOUD_ROOM_STORAGE_KEY, room);
-        } catch (e) {}
-        const ok = connectFirebaseCloud(cfg, room, true);
-        if (ok) {
-          closeModal('cloudSyncModal');
-        }
-      } catch (err) {
-        showToast(err.message || 'firebaseConfig ບໍ່ຖືກຕ້ອງ', 'error');
+        await navigator.clipboard.writeText(APPS_SCRIPT_TEMPLATE);
+        showToast('ຄັດລອກໂຄ້ດ Apps Script ແລ້ວ', 'success');
+      } catch (e) {
+        showToast('ຄັດລອກອັດຕະໂນມັດບໍ່ໄດ້ — ເປີດໃຊ້ຈາກຂໍ້ຄວາມໃນແຊັດ', 'info');
       }
     });
 
-    document.getElementById('btnCloudPushNow')?.addEventListener('click', () => pushStateToCloud(true));
-    document.getElementById('btnCloudPullNow')?.addEventListener('click', () => pullStateFromCloud(true));
+    document.getElementById('btnCloudSaveConnect')?.addEventListener('click', async () => {
+      const raw = (document.getElementById('sheetsUrlInput')?.value || '').trim();
+      if (!raw.startsWith('https://script.google.com/')) {
+        showToast('ລິ້ງຕ້ອງຂຶ້ນຕົ້ນດ້ວຍ https://script.google.com/...', 'error');
+        return;
+      }
+      try { localStorage.setItem(SHEETS_URL_STORAGE_KEY, raw); } catch (e) {}
+      const ok = await pullStateFromSheets(true, false);
+      if (ok) {
+        startSheetsPolling();
+        closeModal('cloudSyncModal');
+      }
+    });
+
+    document.getElementById('btnCloudPushNow')?.addEventListener('click', () => pushStateToSheets(true));
+    document.getElementById('btnCloudPullNow')?.addEventListener('click', () => pullStateFromSheets(true, false));
 
     document.getElementById('btnCloudDisconnect')?.addEventListener('click', () => {
-      detachCloudListeners();
-      cloudDb = null;
-      try { localStorage.removeItem(CLOUD_CFG_STORAGE_KEY); } catch (e) {}
+      if (sheetsPollTimer) { clearInterval(sheetsPollTimer); sheetsPollTimer = null; }
+      try { localStorage.removeItem(SHEETS_URL_STORAGE_KEY); } catch (e) {}
       setCloudStatus('local');
       closeModal('cloudSyncModal');
-      showToast('ຕັດການເຊື່ອມຕໍ່ Firebase ແລ້ວ (ກັບໄປໃຊ້ຂໍ້ມູນໃນເຄື່ອງ)', 'info');
+      showToast('ຕັດການເຊື່ອມຕໍ່ Google Sheets ແລ້ວ', 'info');
     });
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -4220,9 +4199,9 @@
       updatePublicCalculator();
       updatePubReqEstimatedFare();
       switchTab(isAdminLoggedIn ? 'dashboard' : 'availability');
-      const savedCloudCfg = getSavedCloudConfig();
-      if (savedCloudCfg) {
-        connectFirebaseCloud(savedCloudCfg, getSavedCloudRoom(), false);
+      const savedSheetsUrl = getSavedSheetsUrl();
+      if (savedSheetsUrl) {
+        pullStateFromSheets(false, false).then(() => startSheetsPolling());
       } else {
         setCloudStatus('local');
       }
