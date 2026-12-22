@@ -3930,7 +3930,7 @@
     // without pasting the URL, paste your Web App URL here:
     const HARDCODED_SHEETS_SYNC_URL = 'https://script.google.com/macros/s/AKfycbx7XRWMDF09F435sT2FynzSKMYmArp-gDeZKWTKL4CIqOj3SlN8lI99pBHmV1gnn7_p/exec';
     const SHEETS_URL_STORAGE_KEY = 'sabaidee_sheets_url_v1';
-    const SHEETS_POLL_MS = 15000;
+    const SHEETS_POLL_MS = 10000;
     const CLIENT_ID = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
 
     const APPS_SCRIPT_TEMPLATE = `const SHEET_NAME = 'SabaideeSync';
@@ -4104,11 +4104,12 @@ function doPost(e) {
         if (!data || !data.ok) throw new Error((data && data.error) || 'ດຶງຂໍ້ມູນບໍ່ສຳເລັດ');
 
         if (!data.payload) {
-          setCloudStatus('live', 'ສະຖານະ: ເຊື່ອມຕໍ່ແລ້ວ (Sheet ຍັງວ່າງ)');
-          if (showFeedback) showToast('Sheet ຍັງວ່າງ — ກົດ "ສົ່ງຂໍ້ມູນຂຶ້ນ Sheet" ໄດ້ເລີຍ', 'info');
+          // Auto-seed empty Google Sheet with current local data without requiring manual click
+          await pushStateToSheets(false);
+          if (showFeedback) showToast('ຊິ້ງຂໍ້ມູນຂຶ້ນ Google Sheet ອັດຕະໂນມັດແລ້ວ', 'success');
           return true;
         }
-        if (silent && (data.updatedBy === CLIENT_ID || (data.updatedAt && data.updatedAt === lastSyncedStamp))) {
+        if (silent && (sheetsSyncTimer || data.updatedBy === CLIENT_ID || (data.updatedAt && data.updatedAt === lastSyncedStamp))) {
           setCloudStatus('live', 'ສະຖານະ: ຊິ້ງ Google Sheets ແລ້ວ ✓');
           return true;
         }
@@ -4142,6 +4143,22 @@ function doPost(e) {
         pullStateFromSheets(false, true);
       }, SHEETS_POLL_MS);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && getSavedSheetsUrl() && !sheetsSyncTimer) {
+        pullStateFromSheets(false, true);
+      }
+    });
+    window.addEventListener('online', () => {
+      if (getSavedSheetsUrl()) {
+        pullStateFromSheets(false, true);
+      }
+    });
+    window.addEventListener('focus', () => {
+      if (getSavedSheetsUrl() && !sheetsSyncTimer) {
+        pullStateFromSheets(false, true);
+      }
+    });
 
     function scheduleCloudSync() {
       if (isApplyingRemote || !getSavedSheetsUrl()) return;
