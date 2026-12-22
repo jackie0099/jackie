@@ -2987,33 +2987,6 @@
       }
     });
 
-    document.getElementById('btnDownloadBookingPdf').addEventListener('click', async () => {
-      const sheet = document.getElementById('printBookingSheet');
-      const btn = document.getElementById('btnDownloadBookingPdf');
-      const fileName = `SabaideeVan-Booking-${activePreviewBookingId || 'Voucher'}.pdf`;
-      if (typeof html2pdf === 'undefined') {
-        showToast('ບໍ່ພົບໂມດູນ PDF — ໃຊ້ປຸ່ມ ພິມ → Save as PDF ແທນ', 'error');
-        window.print();
-        return;
-      }
-      try {
-        btn.disabled = true;
-        showToast('ກຳລັງສ້າງໄຟລ໌ PDF ໃບຈອງ...');
-        await html2pdf().set({
-          margin: [8, 8, 8, 8],
-          filename: fileName,
-          image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        }).from(sheet).save();
-        showToast(`ດາວໂຫຼດ ${fileName} ສຳເລັດແລ້ວ`, 'success');
-      } catch (err) {
-        console.warn('Booking PDF export failed:', err);
-        showToast('ສ້າງ PDF ບໍ່ສຳເລັດ — ໃຊ້ປຸ່ມ ພິມ ແທນ', 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    });
     async function ensureImagesReadyForPdf(rootEl) {
       const imgs = Array.from(rootEl.querySelectorAll('img'));
       await Promise.all(imgs.map(async (img) => {
@@ -3024,7 +2997,6 @@
           });
         }
         try { if (img.decode) await img.decode(); } catch (e) {}
-        // Normalize QR image onto an opaque white-background PNG so html2canvas always paints it sharply
         if (img.naturalWidth > 0 && img.naturalHeight > 0 && img.getAttribute('data-qr-img') === '1') {
           try {
             const c = document.createElement('canvas');
@@ -3045,34 +3017,37 @@
       }));
     }
 
-    document.getElementById('btnDownloadQuotePdf').addEventListener('click', async () => {
-      const sheet = document.getElementById('printQuoteSheet');
-      const btn = document.getElementById('btnDownloadQuotePdf');
-      const fileName = `SabaideeVan-${activePreviewQuoteId || 'Quotation'}.pdf`;
+    async function exportSheetToFullA4Pdf(sourceSheet, fileName, btn, toastLabel) {
       if (typeof html2pdf === 'undefined') {
         showToast('ບໍ່ພົບໂມດູນ PDF — ໃຊ້ປຸ່ມ ພິມ → Save as PDF ແທນ', 'error');
         window.print();
         return;
       }
-      const prevStyle = {
-        width: sheet.style.width,
-        maxWidth: sheet.style.maxWidth,
-        margin: sheet.style.margin
-      };
+      // Build a clean detached A4 stage directly on <body> so modal centering/scroll NEVER clips the left side!
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:fixed; top:0; left:0; width:794px; margin:0; padding:0; background:#ffffff; z-index:99999; pointer-events:none; box-sizing:border-box; overflow:visible;';
+      const clone = sourceSheet.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.style.cssText = 'width:794px; max-width:794px; margin:0; padding:28px 34px 28px 34px; background:#ffffff; color:#0f172a; box-sizing:border-box; box-shadow:none; border:none; border-radius:0;';
+      // Keep Tailwind space-y rhythm and ensure full-width crisp tables
+      clone.classList.remove('print-active', 'p-5', 'sm:p-6', 'p-8');
+      stage.appendChild(clone);
+
+      const savedScrollX = window.scrollX;
+      const savedScrollY = window.scrollY;
       try {
         btn.disabled = true;
-        showToast('ກຳລັງສ້າງໄຟລ໌ PDF...');
+        showToast(toastLabel || 'ກຳລັງສ້າງໄຟລ໌ PDF...');
 
-        // Lock sheet to desktop A4 width while capturing so mobile & desktop export identically
-        sheet.style.width = '760px';
-        sheet.style.maxWidth = '760px';
-        sheet.style.margin = '0 auto';
+        document.body.appendChild(stage);
+        window.scrollTo(0, 0);
 
-        await ensureImagesReadyForPdf(sheet);
+        await ensureImagesReadyForPdf(clone);
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
+        const captureH = Math.ceil(clone.scrollHeight);
         const worker = html2pdf().set({
-          margin: [6, 6, 6, 6],
+          margin: 0,
           filename: fileName,
           image: { type: 'png', quality: 1 },
           html2canvas: {
@@ -3080,28 +3055,34 @@
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
-            windowWidth: 820,
+            width: 794,
+            height: captureH,
+            windowWidth: 794,
+            windowHeight: Math.max(captureH, 1123),
+            x: 0,
+            y: 0,
             scrollX: 0,
             scrollY: 0,
             logging: false
           },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        }).from(sheet);
+        }).from(clone);
 
         const canvas = await worker.toCanvas().get('canvas');
         const pdf = await worker.toPdf().get('pdf');
 
-        // Force strictly 1 single A4 page, scaled cleanly with aspect ratio preserved
-        const pageW = pdf.internal.pageSize.getWidth();
-        const pageH = pdf.internal.pageSize.getHeight();
-        const pad = 6;
-        const maxW = pageW - pad * 2;
-        const maxH = pageH - pad * 2;
-        const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+        // Fill full A4 page width cleanly (210mm x 297mm), strictly 1 page, centered with zero cropping
+        const pageW = pdf.internal.pageSize.getWidth();   // 210 mm
+        const pageH = pdf.internal.pageSize.getHeight();  // 297 mm
+        const marginX = 4;
+        const marginY = 4;
+        const availW = pageW - marginX * 2;
+        const availH = pageH - marginY * 2;
+        const ratio = Math.min(availW / canvas.width, availH / canvas.height);
         const drawW = canvas.width * ratio;
         const drawH = canvas.height * ratio;
         const offsetX = (pageW - drawW) / 2;
-        const offsetY = pad;
+        const offsetY = marginY;
 
         while (pdf.internal.getNumberOfPages() > 1) {
           pdf.deletePage(pdf.internal.getNumberOfPages());
@@ -3112,16 +3093,29 @@
         pdf.addImage(canvas.toDataURL('image/png'), 'PNG', offsetX, offsetY, drawW, drawH);
         pdf.save(fileName);
 
-        showToast(`ດາວໂຫຼດ ${fileName} ສຳເລັດແລ້ວ (1 ໜ້າ)`, 'success');
+        showToast(`ດາວໂຫຼດ ${fileName} ສຳເລັດແລ້ວ (ເຕັມໜ້າ A4)`, 'success');
       } catch (err) {
         console.warn('PDF export failed:', err);
         showToast('ສ້າງ PDF ບໍ່ສຳເລັດ — ໃຊ້ປຸ່ມ ພິມ ແທນ', 'error');
       } finally {
-        sheet.style.width = prevStyle.width;
-        sheet.style.maxWidth = prevStyle.maxWidth;
-        sheet.style.margin = prevStyle.margin;
+        if (stage.parentNode) stage.parentNode.removeChild(stage);
+        window.scrollTo(savedScrollX, savedScrollY);
         btn.disabled = false;
       }
+    }
+
+    document.getElementById('btnDownloadBookingPdf').addEventListener('click', () => {
+      const sheet = document.getElementById('printBookingSheet');
+      const btn = document.getElementById('btnDownloadBookingPdf');
+      const fileName = `SabaideeVan-Booking-${activePreviewBookingId || 'Voucher'}.pdf`;
+      exportSheetToFullA4Pdf(sheet, fileName, btn, 'ກຳລັງສ້າງໄຟລ໌ PDF ໃບຈອງ...');
+    });
+
+    document.getElementById('btnDownloadQuotePdf').addEventListener('click', () => {
+      const sheet = document.getElementById('printQuoteSheet');
+      const btn = document.getElementById('btnDownloadQuotePdf');
+      const fileName = `SabaideeVan-${activePreviewQuoteId || 'Quotation'}.pdf`;
+      exportSheetToFullA4Pdf(sheet, fileName, btn, 'ກຳລັງສ້າງໄຟລ໌ PDF ໃບສະເໜີລາຄາ...');
     });
 
     document.getElementById('btnAddTx').addEventListener('click', () => openTxModal());
