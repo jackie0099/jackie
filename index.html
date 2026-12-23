@@ -1019,16 +1019,28 @@
           <input id="sigSignerName" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-ocean-500 focus:outline-none" placeholder="ເຊັ່ນ: ທ້າວ ສົມຊາຍ / ຜູ້ຈັດການ" />
         </div>
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-medium text-slate-700">ພື້ນທີ່ເຊັນລາຍເຊັນ</span>
-            <button type="button" id="btnSigClear" class="text-xs font-medium text-rose-600 hover:text-rose-700 inline-flex items-center gap-1">
-              <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
-              <span>ລ້າງເສັ້ນ</span>
-            </button>
+          <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+            <span class="text-xs font-medium text-slate-700">ພື້ນທີ່ເຊັນລາຍເຊັນ ຫຼື ອັບໂຫຼດຮູບ</span>
+            <div class="flex items-center gap-3">
+              <button type="button" id="btnSigUpload" class="text-xs font-semibold text-ocean-700 hover:text-ocean-900 inline-flex items-center gap-1">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>ອັບໂຫຼດຮູບລາຍເຊັນ</span>
+              </button>
+              <input id="sigFileInput" type="file" accept="image/*" class="hidden" />
+              <button type="button" id="btnSigClear" class="text-xs font-medium text-rose-600 hover:text-rose-700 inline-flex items-center gap-1">
+                <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                <span>ລ້າງເສັ້ນ</span>
+              </button>
+            </div>
           </div>
           <div class="border-2 border-dashed border-ocean-300 rounded-xl bg-white overflow-hidden touch-none">
             <canvas id="sigCanvas" class="w-full h-44 cursor-crosshair block"></canvas>
           </div>
+        </div>
+        <div class="bg-ivory border border-ivory-border rounded-xl px-3.5 py-2.5 flex items-center gap-3">
+          <label for="sigSizeRange" class="text-xs font-medium text-slate-700 shrink-0">ຂະໜາດລາຍເຊັນ</label>
+          <input id="sigSizeRange" type="range" min="36" max="110" step="2" value="64" class="flex-1 accent-ocean-600 cursor-pointer" />
+          <span id="sigSizeLabel" class="text-xs font-semibold text-ocean-700 w-11 text-right">64px</span>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
           <button type="button" id="btnSigRemoveSaved" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 transition">ລົບລາຍເຊັນທີ່ບັນທຶກ</button>
@@ -2609,13 +2621,19 @@
         ? `<img src="${br.logoDataUrl}" alt="Logo" class="w-14 h-14 rounded-xl object-contain border border-slate-200 bg-white p-1 shrink-0" />`
         : `<div class="w-12 h-12 rounded-xl bg-ocean-600 text-white flex items-center justify-center font-bold text-xl shrink-0">V</div>`;
       const qrBlockHtml = br.qrDataUrl
-        ? `<div data-qr-block="1" style="display:inline-block; margin-top:12px; padding:10px; border:1.5px solid #9fd4e0; border-radius:14px; background:#f8fafc; text-align:center; width:168px; max-width:100%;">
-             <img data-qr-img="1" src="${br.qrDataUrl}" alt="Payment QR" width="144" height="144" style="display:block; width:144px; height:144px; margin:0 auto; background:#ffffff; border-radius:10px; border:1px solid #e2e8f0; padding:4px;" />
-             <div style="margin-top:8px; font-size:11px; color:#334155; line-height:1.35;">
-               <p style="font-weight:700; color:#065366; font-size:12px; margin:0;">ຊຳລະເງິນຜ່ານ QR</p>
-               <p style="color:#475569; margin:2px 0 0 0;">${escapeHtml(br.qrLabel || 'ສະແກນ QR ເພື່ອຊຳລະເງິນ')}</p>
-             </div>
-           </div>`
+        ? `<table data-qr-block="1" cellspacing="0" cellpadding="0" style="margin-top:14px; border-collapse:separate; border-spacing:0; border:1.5px solid #9fd4e0; border-radius:12px; background:#f8fafc; width:176px;">
+             <tr>
+               <td style="padding:10px 10px 4px 10px; text-align:center; background:#f8fafc; border-radius:10px 10px 0 0;">
+                 <img data-qr-img="1" src="${br.qrDataUrl}" alt="Payment QR" width="148" height="148" style="display:block; width:148px; height:148px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:4px; box-sizing:border-box;" />
+               </td>
+             </tr>
+             <tr>
+               <td style="padding:4px 10px 10px 10px; text-align:center; background:#f8fafc; border-radius:0 0 10px 10px; font-size:11px; line-height:1.35;">
+                 <div style="font-weight:700; color:#065366; font-size:12px;">ຊຳລະເງິນຜ່ານ QR</div>
+                 <div style="color:#475569; margin-top:2px;">${escapeHtml(br.qrLabel || 'ສະແກນ QR ເພື່ອຊຳລະເງິນ')}</div>
+               </td>
+             </tr>
+           </table>`
         : '';
       const sheet = document.getElementById('printQuoteSheet');
       sheet.innerHTML = `
@@ -2706,10 +2724,10 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-8 pt-5 text-center text-xs text-slate-600" style="page-break-inside:avoid; break-inside:avoid;">
+        <div data-quote-sig-block="1" class="grid grid-cols-2 gap-8 pt-5 text-center text-xs text-slate-600" style="page-break-inside:avoid; break-inside:avoid;">
           <div>
-            <div class="h-16 border-b border-dashed border-slate-400 mx-6 flex items-end justify-center pb-1">
-              ${br.signatureDataUrl ? `<img src="${br.signatureDataUrl}" alt="Digital Signature" class="max-h-14 max-w-full object-contain" />` : ''}
+            <div class="border-b border-dashed border-slate-400 mx-4 flex items-end justify-center pb-1.5" style="height:${Math.max(72, (Number(br.signatureHeight) || 64) + 12)}px;">
+              ${br.signatureDataUrl ? `<img data-sig-img="1" src="${br.signatureDataUrl}" alt="Digital Signature" style="height:${Number(br.signatureHeight) || 64}px; max-height:${Number(br.signatureHeight) || 64}px; width:auto; max-width:220px; object-fit:contain; mix-blend-mode:multiply;" />` : ''}
             </div>
             <p class="mt-2 font-semibold text-slate-800">ຜູ້ສະເໜີລາຄາ</p>
             ${br.signatureName ? `<p class="text-slate-700 font-medium">${escapeHtml(br.signatureName)}</p>` : ''}
@@ -2717,7 +2735,7 @@
             <p class="text-slate-500 mt-0.5">ວັນທີ: ${escapeHtml(quote.date || '-')}</p>
           </div>
           <div>
-            <div class="h-16 border-b border-dashed border-slate-400 mx-6"></div>
+            <div class="border-b border-dashed border-slate-400 mx-4" style="height:${Math.max(72, (Number(br.signatureHeight) || 64) + 12)}px;"></div>
             <p class="mt-2 font-semibold text-slate-800">ຜູ້ອະນຸມັດ / ລູກຄ້າ</p>
             <p class="text-slate-600 mt-0.5">ວັນທີອະນຸມັດ: <span class="font-medium text-slate-800">${escapeHtml(quote.date || '-')}</span></p>
           </div>
@@ -3028,9 +3046,14 @@
       stage.style.cssText = 'position:fixed; top:0; left:0; width:794px; margin:0; padding:0; background:#ffffff; z-index:99999; pointer-events:none; box-sizing:border-box; overflow:visible;';
       const clone = sourceSheet.cloneNode(true);
       clone.removeAttribute('id');
-      clone.style.cssText = 'width:794px; max-width:794px; margin:0; padding:28px 34px 28px 34px; background:#ffffff; color:#0f172a; box-sizing:border-box; box-shadow:none; border:none; border-radius:0;';
+      clone.style.cssText = 'width:794px; max-width:794px; min-height:1090px; display:flex; flex-direction:column; margin:0; padding:28px 34px 36px 34px; background:#ffffff; color:#0f172a; box-sizing:border-box; box-shadow:none; border:none; border-radius:0;';
       // Keep Tailwind space-y rhythm and ensure full-width crisp tables
       clone.classList.remove('print-active', 'p-5', 'sm:p-6', 'p-8');
+      const sigBlock = clone.querySelector('[data-quote-sig-block="1"]');
+      if (sigBlock) {
+        sigBlock.style.marginTop = 'auto';
+        sigBlock.style.paddingTop = '28px';
+      }
       stage.appendChild(clone);
 
       const savedScrollX = window.scrollX;
@@ -3044,6 +3067,39 @@
 
         await ensureImagesReadyForPdf(clone);
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        // Record exact positions of QR and Signature images so we stamp them directly into the PDF (100% immune to html2canvas blanking!)
+        const cloneRect = clone.getBoundingClientRect();
+        const directStamps = [];
+        clone.querySelectorAll('img[data-qr-img="1"], img[data-sig-img="1"]').forEach((img) => {
+          const src = img.getAttribute('src') || '';
+          if (!src || !img.naturalWidth || !img.naturalHeight) return;
+          const r = img.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          try {
+            const c = document.createElement('canvas');
+            const maxDim = img.getAttribute('data-qr-img') === '1' ? 600 : 480;
+            const aspect = img.naturalWidth / img.naturalHeight;
+            let cw, ch;
+            if (aspect >= 1) { cw = maxDim; ch = Math.round(maxDim / aspect); }
+            else { ch = maxDim; cw = Math.round(maxDim * aspect); }
+            c.width = cw; c.height = ch;
+            const ctx = c.getContext('2d');
+            if (img.getAttribute('data-qr-img') === '1') {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, cw, ch);
+            }
+            ctx.drawImage(img, 0, 0, cw, ch);
+            const padPx = img.getAttribute('data-qr-img') === '1' ? 4 : 0;
+            directStamps.push({
+              dataUrl: c.toDataURL('image/png'),
+              xPx: (r.left - cloneRect.left) + padPx,
+              yPx: (r.top - cloneRect.top) + padPx,
+              wPx: Math.max(r.width - padPx * 2, 10),
+              hPx: Math.max(r.height - padPx * 2, 10)
+            });
+          } catch (e) {}
+        });
 
         const captureH = Math.ceil(clone.scrollHeight);
         const worker = html2pdf().set({
@@ -3091,6 +3147,23 @@
         pdf.setFillColor(255, 255, 255);
         pdf.rect(0, 0, pageW, pageH, 'F');
         pdf.addImage(canvas.toDataURL('image/png'), 'PNG', offsetX, offsetY, drawW, drawH);
+
+        // Stamp lossless QR code & digital signature directly on top of the PDF coordinates
+        const pxToMmX = drawW / Math.max(cloneRect.width, 1);
+        const pxToMmY = drawH / Math.max(captureH, 1);
+        directStamps.forEach((st) => {
+          try {
+            pdf.addImage(
+              st.dataUrl,
+              'PNG',
+              offsetX + st.xPx * pxToMmX,
+              offsetY + st.yPx * pxToMmY,
+              st.wPx * pxToMmX,
+              st.hPx * pxToMmY
+            );
+          } catch (e) {}
+        });
+
         pdf.save(fileName);
 
         showToast(`ດາວໂຫຼດ ${fileName} ສຳເລັດແລ້ວ (ເຕັມໜ້າ A4)`, 'success');
@@ -3926,13 +3999,90 @@
       window.addEventListener('touchend', endDraw);
     }
 
+    const sigSizeRange = document.getElementById('sigSizeRange');
+    const sigSizeLabel = document.getElementById('sigSizeLabel');
+    sigSizeRange?.addEventListener('input', () => {
+      const val = Number(sigSizeRange.value) || 64;
+      if (sigSizeLabel) sigSizeLabel.textContent = `${val}px`;
+    });
+
     document.getElementById('btnOpenSignaturePad')?.addEventListener('click', () => {
       const br = getBranding();
       const nameInput = document.getElementById('sigSignerName');
       if (nameInput) nameInput.value = br.signatureName || '';
+      const hVal = Number(br.signatureHeight) || 64;
+      if (sigSizeRange) sigSizeRange.value = String(hVal);
+      if (sigSizeLabel) sigSizeLabel.textContent = `${hVal}px`;
       openModal('signatureModal');
       requestAnimationFrame(() => initSignatureCanvas());
       if (window.lucide) lucide.createIcons();
+    });
+
+    const sigFileInput = document.getElementById('sigFileInput');
+    document.getElementById('btnSigUpload')?.addEventListener('click', () => {
+      if (!sigFileInput) return;
+      sigFileInput.value = '';
+      sigFileInput.click();
+    });
+
+    sigFileInput?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('sigCanvas');
+          if (!canvas) return;
+          if (!sigCtx) initSignatureCanvas();
+          const rect = canvas.getBoundingClientRect();
+          const cssW = Math.max(rect.width || 440, 260);
+          const cssH = Math.max(rect.height || 176, 140);
+          sigCtx.clearRect(0, 0, cssW, cssH);
+          // Auto-trim empty whitespace / transparent padding around the signature strokes
+          let sx = 0, sy = 0, sw = img.width, sh = img.height;
+          try {
+            const tmp = document.createElement('canvas');
+            const tScale = Math.min(800 / Math.max(img.width, img.height), 1);
+            tmp.width = Math.max(1, Math.round(img.width * tScale));
+            tmp.height = Math.max(1, Math.round(img.height * tScale));
+            const tCtx = tmp.getContext('2d');
+            tCtx.drawImage(img, 0, 0, tmp.width, tmp.height);
+            const data = tCtx.getImageData(0, 0, tmp.width, tmp.height).data;
+            let minX = tmp.width, minY = tmp.height, maxX = -1, maxY = -1;
+            for (let y = 0; y < tmp.height; y++) {
+              for (let x = 0; x < tmp.width; x++) {
+                const idx = (y * tmp.width + x) * 4;
+                const a = data[idx + 3];
+                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                const isInk = a > 25 && (r < 235 || g < 235 || b < 235);
+                if (isInk) {
+                  if (x < minX) minX = x;
+                  if (y < minY) minY = y;
+                  if (x > maxX) maxX = x;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX > minX && maxY > minY) {
+              const pad = 6;
+              sx = Math.max(0, Math.floor((minX - pad) / tScale));
+              sy = Math.max(0, Math.floor((minY - pad) / tScale));
+              sw = Math.min(img.width - sx, Math.ceil((maxX - minX + pad * 2) / tScale));
+              sh = Math.min(img.height - sy, Math.ceil((maxY - minY + pad * 2) / tScale));
+            }
+          } catch (e) {}
+          const scale = Math.min((cssW - 20) / sw, (cssH - 16) / sh);
+          const dw = sw * scale;
+          const dh = sh * scale;
+          sigCtx.drawImage(img, sx, sy, sw, sh, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
+          sigHasInk = true;
+          showToast('ໂຫຼດຮູບລາຍເຊັນແລ້ວ — ກົດ "ບັນທຶກລາຍເຊັນ" ເພື່ອນຳໃຊ້', 'success');
+        };
+        img.onerror = () => showToast('ອ່ານໄຟລ໌ຮູບລາຍເຊັນບໍ່ສຳເລັດ', 'error');
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
     });
 
     document.getElementById('btnSigClear')?.addEventListener('click', () => {
@@ -3947,8 +4097,44 @@
       const br = getBranding();
       const nameVal = (document.getElementById('sigSignerName')?.value || '').trim();
       br.signatureName = nameVal;
+      if (sigSizeRange) {
+        br.signatureHeight = Number(sigSizeRange.value) || 64;
+      }
       if (sigHasInk && sigCanvasEl) {
-        br.signatureDataUrl = sigCanvasEl.toDataURL('image/png');
+        // Export tightly cropped signature PNG so it renders large & balanced on Quotation + PDF
+        try {
+          const w = sigCanvasEl.width, h = sigCanvasEl.height;
+          const rawCtx = sigCanvasEl.getContext('2d');
+          const pixels = rawCtx.getImageData(0, 0, w, h).data;
+          let minX = w, minY = h, maxX = -1, maxY = -1;
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const idx = (y * w + x) * 4;
+              if (pixels[idx + 3] > 20 && (pixels[idx] < 240 || pixels[idx + 1] < 240 || pixels[idx + 2] < 240)) {
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          if (maxX > minX && maxY > minY) {
+            const pad = 12;
+            const cx = Math.max(0, minX - pad);
+            const cy = Math.max(0, minY - pad);
+            const cw = Math.min(w - cx, maxX - minX + pad * 2);
+            const ch = Math.min(h - cy, maxY - minY + pad * 2);
+            const crop = document.createElement('canvas');
+            crop.width = cw;
+            crop.height = ch;
+            crop.getContext('2d').drawImage(sigCanvasEl, cx, cy, cw, ch, 0, 0, cw, ch);
+            br.signatureDataUrl = crop.toDataURL('image/png');
+          } else {
+            br.signatureDataUrl = sigCanvasEl.toDataURL('image/png');
+          }
+        } catch (e) {
+          br.signatureDataUrl = sigCanvasEl.toDataURL('image/png');
+        }
       }
       saveState();
       closeModal('signatureModal');
