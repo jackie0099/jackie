@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -3036,7 +3037,7 @@
     }
 
     async function exportSheetToFullA4Pdf(sourceSheet, fileName, btn, toastLabel) {
-      if (typeof html2pdf === 'undefined') {
+      if (typeof html2canvas === 'undefined') {
         showToast('ບໍ່ພົບໂມດູນ PDF — ໃຊ້ປຸ່ມ ພິມ → Save as PDF ແທນ', 'error');
         window.print();
         return;
@@ -3068,29 +3069,33 @@
         await ensureImagesReadyForPdf(clone);
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-        // Record exact positions of QR and Signature images so we stamp them directly into the PDF (100% immune to html2canvas blanking!)
         const cloneRect = clone.getBoundingClientRect();
+        const captureH = Math.ceil(clone.scrollHeight);
+
+        // Collect all images (Logo, QR, Signature) with exact coordinates so we can stamp them losslessly
+        const brNow = getBranding();
         const directStamps = [];
-        clone.querySelectorAll('img[data-qr-img="1"], img[data-sig-img="1"]').forEach((img) => {
-          const src = img.getAttribute('src') || '';
-          if (!src || !img.naturalWidth || !img.naturalHeight) return;
-          const r = img.getBoundingClientRect();
-          if (r.width <= 0 || r.height <= 0) return;
+        const addStamp = (img, isQr, fallbackSrc) => {
+          const src = (img && img.getAttribute('src')) || fallbackSrc || '';
+          if (!src) return;
+          const r = img ? img.getBoundingClientRect() : null;
+          if (!r || r.width <= 0 || r.height <= 0) return;
           try {
             const c = document.createElement('canvas');
-            const maxDim = img.getAttribute('data-qr-img') === '1' ? 600 : 480;
-            const aspect = img.naturalWidth / img.naturalHeight;
+            const maxDim = isQr ? 600 : 480;
+            const nw = (img && img.naturalWidth) || 300;
+            const nh = (img && img.naturalHeight) || 300;
+            const aspect = nw / nh;
             let cw, ch;
             if (aspect >= 1) { cw = maxDim; ch = Math.round(maxDim / aspect); }
             else { ch = maxDim; cw = Math.round(maxDim * aspect); }
             c.width = cw; c.height = ch;
             const ctx = c.getContext('2d');
-            if (img.getAttribute('data-qr-img') === '1') {
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, cw, ch);
+            if (isQr) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch); }
+            if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+              ctx.drawImage(img, 0, 0, cw, ch);
             }
-            ctx.drawImage(img, 0, 0, cw, ch);
-            const padPx = img.getAttribute('data-qr-img') === '1' ? 4 : 0;
+            const padPx = isQr ? 4 : 0;
             directStamps.push({
               dataUrl: c.toDataURL('image/png'),
               xPx: (r.left - cloneRect.left) + padPx,
@@ -3099,35 +3104,59 @@
               hPx: Math.max(r.height - padPx * 2, 10)
             });
           } catch (e) {}
+        };
+        const qrImgs = clone.querySelectorAll('img[data-qr-img="1"]');
+        if (qrImgs.length > 0) {
+          qrImgs.forEach(img => addStamp(img, true, brNow.qrDataUrl));
+        } else if (brNow.qrDataUrl) {
+          // Fallback: locate QR block box if img element was missing
+          const qrBlock = clone.querySelector('[data-qr-block="1"]');
+          if (qrBlock) {
+            const qbRect = qrBlock.getBoundingClientRect();
+            const sz = Math.min(qbRect.width - 24, 148);
+            directStamps.push({
+              dataUrl: brNow.qrDataUrl,
+              xPx: (qbRect.left - cloneRect.left) + (qbRect.width - sz) / 2,
+              yPx: (qbRect.top - cloneRect.top) + 14,
+              wPx: sz,
+              hPx: sz
+            });
+          }
+        }
+        clone.querySelectorAll('img[data-sig-img="1"]').forEach(img => addStamp(img, false, brNow.signatureDataUrl));
+        const firstImg = clone.querySelector('img');
+        if (firstImg && !firstImg.hasAttribute('data-qr-img') && !firstImg.hasAttribute('data-sig-img')) {
+          addStamp(firstImg, false, brNow.logoDataUrl);
+        }
+
+        // Capture with html2canvas directly at scale 2 (avoids html2pdf's multi-page/re-render quirks on iOS Safari)
+        const canvas = await html2canvas(clone, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: captureH,
+          windowWidth: 794,
+          windowHeight: Math.max(captureH, 1123),
+          x: 0,
+          y: 0,
+          scrollX: 0,
+          scrollY: 0,
+          logging: false
         });
 
-        const captureH = Math.ceil(clone.scrollHeight);
-        const worker = html2pdf().set({
-          margin: 0,
-          filename: fileName,
-          image: { type: 'png', quality: 1 },
-          html2canvas: {
-            scale: 2,
-            useCORS: true,
-            allowTaint: true,
-            backgroundColor: '#ffffff',
-            width: 794,
-            height: captureH,
-            windowWidth: 794,
-            windowHeight: Math.max(captureH, 1123),
-            x: 0,
-            y: 0,
-            scrollX: 0,
-            scrollY: 0,
-            logging: false
-          },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        }).from(clone);
-
-        const canvas = await worker.toCanvas().get('canvas');
-        const pdf = await worker.toPdf().get('pdf');
-
-        // Fill full A4 page width cleanly (210mm x 297mm), strictly 1 page, centered with zero cropping
+        const JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF || (window.html2pdf && window.html2pdf.jsPDF);
+        if (!JsPdfCtor) {
+          // Fallback: save crisp single-page PNG image if jsPDF ctor is not exposed
+          const link = document.createElement('a');
+          link.download = fileName.replace(/\.pdf$/i, '.png');
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('ບັນທຶກເປັນຮູບ A4 ແລ້ວ (ຫຼື ໃຊ້ປຸ່ມ ພິມ → Save as PDF)', 'info');
+          return;
+        }
+        const pdf = new JsPdfCtor({ unit: 'mm', format: 'a4', orientation: 'portrait' });
         const pageW = pdf.internal.pageSize.getWidth();   // 210 mm
         const pageH = pdf.internal.pageSize.getHeight();  // 297 mm
         const marginX = 4;
@@ -3140,29 +3169,42 @@
         const offsetX = (pageW - drawW) / 2;
         const offsetY = marginY;
 
-        while (pdf.internal.getNumberOfPages() > 1) {
-          pdf.deletePage(pdf.internal.getNumberOfPages());
-        }
-        pdf.setPage(1);
         pdf.setFillColor(255, 255, 255);
         pdf.rect(0, 0, pageW, pageH, 'F');
-        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', offsetX, offsetY, drawW, drawH);
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG', offsetX, offsetY, drawW, drawH);
 
-        // Stamp lossless QR code & digital signature directly on top of the PDF coordinates
+        // Stamp lossless Logo, QR code & digital signature directly on top
         const pxToMmX = drawW / Math.max(cloneRect.width, 1);
         const pxToMmY = drawH / Math.max(captureH, 1);
+        let hasQrStamped = false;
         directStamps.forEach((st) => {
           try {
+            const fmt = (st.dataUrl && st.dataUrl.indexOf('image/jpeg') !== -1) ? 'JPEG' : 'PNG';
             pdf.addImage(
               st.dataUrl,
-              'PNG',
+              fmt,
               offsetX + st.xPx * pxToMmX,
               offsetY + st.yPx * pxToMmY,
               st.wPx * pxToMmX,
               st.hPx * pxToMmY
             );
+            if (st.wPx >= 110 && st.hPx >= 110) hasQrStamped = true;
           } catch (e) {}
         });
+        if (!hasQrStamped && brNow.qrDataUrl) {
+          const qrBlock = clone.querySelector('[data-qr-block="1"]');
+          if (qrBlock) {
+            const qbRect = qrBlock.getBoundingClientRect();
+            const sz = 140;
+            const xMm = offsetX + ((qbRect.left - cloneRect.left) + 18) * pxToMmX;
+            const yMm = offsetY + ((qbRect.top - cloneRect.top) + 14) * pxToMmY;
+            const wMm = sz * pxToMmX;
+            try {
+              const fmt = brNow.qrDataUrl.indexOf('image/jpeg') !== -1 ? 'JPEG' : 'PNG';
+              pdf.addImage(brNow.qrDataUrl, fmt, xMm, yMm, wMm, wMm);
+            } catch (e) {}
+          }
+        }
 
         pdf.save(fileName);
 
