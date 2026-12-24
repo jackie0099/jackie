@@ -23,6 +23,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -104,6 +105,7 @@
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
 
     @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body * { visibility: hidden !important; }
       .print-active, .print-active * { visibility: visible !important; }
       .print-active {
@@ -3146,14 +3148,11 @@
           logging: false
         });
 
-        const JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF || (window.html2pdf && window.html2pdf.jsPDF);
+        const JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
         if (!JsPdfCtor) {
-          // Fallback: save crisp single-page PNG image if jsPDF ctor is not exposed
-          const link = document.createElement('a');
-          link.download = fileName.replace(/\.pdf$/i, '.png');
-          link.href = canvas.toDataURL('image/png');
-          link.click();
-          showToast('ບັນທຶກເປັນຮູບ A4 ແລ້ວ (ຫຼື ໃຊ້ປຸ່ມ ພິມ → Save as PDF)', 'info');
+          // Fallback: open clean A4 print dialog where user can Save as PDF
+          showToast('ກຳລັງເປີດໜ້າພິມ A4 — ເລືອກ Save as PDF', 'info');
+          window.print();
           return;
         }
         const pdf = new JsPdfCtor({ unit: 'mm', format: 'a4', orientation: 'portrait' });
